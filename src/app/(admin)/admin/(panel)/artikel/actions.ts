@@ -53,6 +53,8 @@ export async function saveArticleAction(articleId: string, expectedVersion: numb
 export async function publishArticleAction(articleId: string, expectedVersion: number, fields: ArticleFieldsInput, publishAt: string | null) {
   const who = await actor();
   if (!id.safeParse(articleId).success || !version.safeParse(expectedVersion).success) return invalid;
+  if (publishAt !== null && typeof publishAt !== "string") return invalid;
+  // An ISO instant (UTC) from the editor: past = backdate, future = schedule; the service checks the range.
   const when = publishAt ? new Date(publishAt) : null;
   const result = await publishArticle(getDb(), articleId, expectedVersion, fields, when, who);
   if (result.ok) refreshPublicArticles();

@@ -5,6 +5,7 @@ import { logActivity } from "@/server/activity-log";
 
 import { articleFieldsSchema, bodyFacts, fieldErrors, snapshotOf, type ArticleFields, type ArticleFieldsInput } from "./fields";
 import { lockArticleState, recordArticleChanged, recordArticleCreated } from "./history";
+import { publishDateProblem } from "./publish-date";
 import { freeSlug, isValidSlug, slugify, slugTakenByOther } from "./slug";
 import { articleState, type ArticleState } from "./status";
 
@@ -248,7 +249,12 @@ export function publishProblems(fields: ArticleFields): Record<string, string> {
   return problems;
 }
 
-/** Publish now (publishAt empty / in the past) or schedule (publishAt in the future). */
+/**
+ * Publish with the date the Admin chose: none = now, in the past = backdated
+ * (live at once, with that date), in the future = scheduled. Also used to change
+ * the date of an article that is already live. publishedAt is written ONLY here;
+ * saving or updating an article never touches it.
+ */
 export async function publishArticle(
   db: PrismaClient,
   id: string,
@@ -262,7 +268,8 @@ export async function publishArticle(
   if ("ok" in fields) return fields;
   const problems = publishProblems(fields);
   if (Object.keys(problems).length) return fail(Object.values(problems)[0], { fields: problems });
-  if (publishAt && Number.isNaN(publishAt.getTime())) return fail("Tanggal terbit tidak valid.", { fields: { publishedAt: "Tanggal tidak valid." } });
+  const dateProblem = publishAt ? publishDateProblem(publishAt, now) : null;
+  if (dateProblem) return fail(dateProblem, { fields: { publishedAt: dateProblem } });
   return run(() =>
     db.$transaction(async (tx) => {
       const article = await load(tx, id);
@@ -275,7 +282,11 @@ export async function publishArticle(
       await syncMediaUsage(tx, id, fields);
       await revision(tx, id, "PUBLISH");
       const scheduled = publishedAt > now;
-      await log(tx, actor, scheduled ? "article.schedule" : "article.publish", { id, title: fields.title }, { publishedAt: publishedAt.toISOString() });
+      await log(tx, actor, scheduled ? "article.schedule" : "article.publish", { id, title: fields.title }, {
+        publishedAt: publishedAt.toISOString(),
+        ...(article.publishedAt && article.publishedAt.getTime() !== publishedAt.getTime() ? { previousPublishedAt: article.publishedAt.toISOString() } : {}),
+        ...(publishAt && publishedAt < now ? { backdated: true } : {}),
+      });
       return { ok: true as const, version: next, slug, publishedAt: publishedAt.toISOString(), state: scheduled ? ("terjadwal" as const) : ("terbit" as const) };
     }),
   );

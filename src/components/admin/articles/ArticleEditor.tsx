@@ -29,6 +29,7 @@ import { articleEditPath } from "@/lib/admin-pagination";
 import { EMPTY_DOC, type DocNode } from "@/lib/article-doc";
 import { withBasePath } from "@/lib/base-path";
 import { ensureBrowserUrlInBasePath, replaceBrowserPath } from "@/lib/browser-url";
+import { isoToWibInput, wibInputToIso } from "@/lib/wib-datetime";
 import { assessFeaturedImage, FEATURED_IMAGE_LABEL } from "@/lib/media-crop";
 import { slugify } from "@/lib/article-slug";
 import { analyzeBody, type SeoField } from "@/lib/seo-engine";
@@ -140,18 +141,6 @@ function toInput(f: FormFields) {
     heroMediaId: f.heroMediaId || null,
     ogMediaId: f.ogMediaId || null,
   };
-}
-
-/** "2026-11-21T10:30" in WIB ⇄ ISO instant. Schedules are always WIB, whatever the browser's zone. */
-function isoToWibInput(iso: string | null): string {
-  if (!iso) return "";
-  const wib = new Date(new Date(iso).getTime() + 7 * 3600_000);
-  return wib.toISOString().slice(0, 16);
-}
-function wibInputToIso(value: string): string | null {
-  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value)) return null;
-  const date = new Date(`${value}:00+07:00`);
-  return Number.isNaN(date.getTime()) ? null : date.toISOString();
 }
 
 function snapshotToFields(s: Record<string, unknown>, fallback: FormFields): FormFields {
@@ -388,11 +377,24 @@ function Editor(props: EditorProps) {
     return true;
   }
 
-  const publish = (scheduled: boolean) =>
-    run(scheduled ? "schedule" : "publish", async () => {
-      const when = scheduled ? wibInputToIso(scheduleAt) : null;
-      if (scheduled && (!when || new Date(when).getTime() <= Date.now())) {
-        setErrors((e) => ({ ...e, publishedAt: "Pilih tanggal dan jam di masa depan (WIB)." }));
+  /**
+   * Publish now (withChosenDate = false), or with the date in the "Tanggal & jam
+   * terbit" field: past = backdated (live at once with that date), future =
+   * scheduled. On a live article this changes its publication date.
+   */
+  const publish = (withChosenDate: boolean) =>
+    run(withChosenDate ? "schedule" : "publish", async () => {
+      const when = withChosenDate ? wibInputToIso(scheduleAt) : null;
+      if (withChosenDate && !when) {
+        setErrors((e) => ({ ...e, publishedAt: "Isi tanggal dan jam terbit yang valid (WIB)." }));
+        return;
+      }
+      if (
+        withChosenDate &&
+        live &&
+        new Date(when!).getTime() > Date.now() &&
+        !window.confirm("Tanggal terbit di masa depan: artikel akan disembunyikan dari situs sampai waktu tersebut. Lanjutkan?")
+      ) {
         return;
       }
       if (!latest.current.articleId && !(await persist("autosave"))) return;
@@ -415,7 +417,15 @@ function Editor(props: EditorProps) {
         clearDraft(draftKey(id));
       }
       setSave({ status: "saved", at: new Date().toISOString() });
-      setNotice({ tone: "success", text: result.state === "terjadwal" ? `Dijadwalkan terbit ${formatWib(new Date(result.publishedAt))}.` : "Artikel terbit." });
+      setNotice({
+        tone: "success",
+        text:
+          result.state === "terjadwal"
+            ? `Dijadwalkan terbit ${formatWib(new Date(result.publishedAt))}.`
+            : withChosenDate
+              ? `Artikel terbit dengan tanggal ${formatWib(new Date(result.publishedAt))}.`
+              : "Artikel terbit.",
+      });
       router.refresh();
     });
 
@@ -524,6 +534,14 @@ function Editor(props: EditorProps) {
   );
 
   const disabled = trashed || Boolean(busy);
+  // The date button follows the chosen date: past/now = publish with that date, future = schedule.
+  const chosenIso = wibInputToIso(scheduleAt);
+  const chosenInFuture = chosenIso !== null && new Date(chosenIso).getTime() > Date.now();
+  const dateAction = live
+    ? { label: "Ubah tanggal terbit", short: "Ubah" }
+    : chosenInFuture
+      ? { label: "Jadwalkan", short: "Jadwalkan" }
+      : { label: "Terbitkan dengan tanggal ini", short: "Terbitkan" };
   const err = (k: string) => (errors[k] ? <p className="admin-error" role="alert">{errors[k]}</p> : null);
 
   return (
@@ -670,13 +688,16 @@ function Editor(props: EditorProps) {
                     </button>
                   )}
                   <div>
-                    <label htmlFor="jadwal" className="admin-label">Jadwalkan (WIB)</label>
+                    <label htmlFor="jadwal" className="admin-label">Tanggal &amp; jam terbit (WIB)</label>
                     <div className="mt-1.5 flex gap-2">
-                      <input id="jadwal" type="datetime-local" value={scheduleAt} onChange={(e) => setScheduleAt(e.target.value)} className="admin-input min-w-0 flex-1" />
-                      <button type="button" className="admin-button-quiet shrink-0 px-3" disabled={disabled || !scheduleAt} onClick={() => publish(true)} aria-label={state === "terjadwal" ? "Ubah jadwal" : "Jadwalkan"}>
-                        <CalendarClock className="size-4" aria-hidden /> {state === "terjadwal" ? "Ubah" : "Jadwalkan"}
+                      <input id="jadwal" type="datetime-local" value={scheduleAt} onChange={(e) => { setScheduleAt(e.target.value); setErrors((x) => ({ ...x, publishedAt: "" })); }} className="admin-input min-w-0 flex-1" aria-describedby="jadwal-help" />
+                      <button type="button" className="admin-button-quiet shrink-0 px-3" disabled={disabled || !scheduleAt} onClick={() => publish(true)} aria-label={dateAction.label} title={dateAction.label}>
+                        <CalendarClock className="size-4" aria-hidden /> {dateAction.short}
                       </button>
                     </div>
+                    <p id="jadwal-help" className="admin-help">
+                      Tanggal lampau: terbit dengan tanggal itu. Tanggal mendatang: terjadwal. Menyimpan atau memperbarui isi tidak mengubah tanggal terbit.
+                    </p>
                     {err("publishedAt")}
                   </div>
                   {live && (
