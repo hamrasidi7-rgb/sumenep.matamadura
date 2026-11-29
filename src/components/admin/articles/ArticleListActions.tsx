@@ -4,7 +4,7 @@ import { AlertTriangle, Archive, ArchiveRestore, ChevronDown, Loader2, RotateCcw
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState, useTransition } from "react";
 
-import { changeArticleStateAction, deleteArticleAction } from "@/app/(admin)/admin/(panel)/artikel/actions";
+import { changeArticleStateAction, deleteArticleAction } from "@/components/admin/articles/article-actions-client";
 import { allowedListTransitions, type ArticleState, type ListStateAction } from "@/server/articles/status";
 
 interface ArticleActionTarget {

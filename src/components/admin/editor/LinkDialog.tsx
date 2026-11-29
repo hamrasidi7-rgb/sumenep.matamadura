@@ -4,7 +4,7 @@ import type { Editor } from "@tiptap/react";
 import { Link2, Search, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
-import { searchLinkTargetsAction } from "@/app/(admin)/admin/(panel)/artikel/actions";
+import { searchLinkTargetsAction } from "@/components/admin/articles/article-actions-client";
 import { safeHref } from "@/lib/article-utils";
 
 // Insert or edit a link. Ported from Busacare components/admin/editor/

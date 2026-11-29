@@ -195,6 +195,11 @@ export function articleListUrl(state: ArticleListUrlState): string {
   return buildPageUrl(ADMIN_ARTICLES_PATH, serializedListParams(state));
 }
 
+/** App-relative editor path of one article ("/admin/artikel/<id>"), without basePath. */
+export function articleEditPath(id: string): string {
+  return `${ADMIN_ARTICLES_PATH}/${encodeURIComponent(id)}`;
+}
+
 export function articleEditUrl(id: string, state: ArticleListUrlState): string {
-  return buildPageUrl(`${ADMIN_ARTICLES_PATH}/${encodeURIComponent(id)}`, serializedListParams(state));
+  return buildPageUrl(articleEditPath(id), serializedListParams(state));
 }

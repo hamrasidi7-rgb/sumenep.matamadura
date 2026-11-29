@@ -21,20 +21,13 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
-import {
-  changeArticleStateAction,
-  createArticleAction,
-  deleteArticleAction,
-  publishArticleAction,
-  revisionSnapshotAction,
-  saveArticleAction,
-  updateMediaMetaAction,
-} from "@/app/(admin)/admin/(panel)/artikel/actions";
 import { articleStatusLabel, formatWib } from "@/components/admin/format";
 import { FocalPointPicker } from "@/components/admin/media/FocalPointPicker";
 import { Notice } from "@/components/admin/Notice";
 import { WordCounter } from "@/components/admin/WordCounter";
+import { articleEditPath } from "@/lib/admin-pagination";
 import { EMPTY_DOC, type DocNode } from "@/lib/article-doc";
+import { ensureBrowserUrlInBasePath, replaceBrowserPath } from "@/lib/browser-url";
 import { assessFeaturedImage, FEATURED_IMAGE_LABEL } from "@/lib/media-crop";
 import { slugify } from "@/lib/article-slug";
 import { analyzeBody, type SeoField } from "@/lib/seo-engine";
@@ -46,6 +39,15 @@ import type { MediaDto } from "@/server/media/service";
 import { MediaProvider, useMedia } from "../editor/MediaContext";
 import { RichTextEditor } from "../editor/RichTextEditor";
 import { SettingsSection } from "../editor/SettingsSection";
+import {
+  changeArticleStateAction,
+  createArticleAction,
+  deleteArticleAction,
+  publishArticleAction,
+  revisionSnapshotAction,
+  saveArticleAction,
+  updateMediaMetaAction,
+} from "./article-actions-client";
 import { clearDraft, draftKey, readDraft, writeDraft } from "./local-draft";
 import { SeoPanel } from "./SeoPanel";
 import { StateBadge } from "./StateBadge";
@@ -296,7 +298,10 @@ function Editor(props: EditorProps) {
           latest.current.articleId = id;
           latest.current.version = created.version;
           clearDraft(draftKey(null));
-          window.history.replaceState(null, "", `/admin/artikel/${id}`);
+          // The address bar now shows the new article. Native history API → basePath
+          // added by replaceBrowserPath; without it every later Server Action of this
+          // tab would be POSTed to WordPress (C-01).
+          replaceBrowserPath(articleEditPath(id));
           if (mode === "autosave") {
             setSlugFromServer(created.slug);
             return done(snapshot);
@@ -460,6 +465,7 @@ function Editor(props: EditorProps) {
     if (!keepMine) {
       writeDraft(key, latest.current.fields, latest.current.version);
       latest.current.dirty = false;
+      ensureBrowserUrlInBasePath(); // reload the CMS page, never a WordPress URL
       window.location.reload();
       return;
     }
