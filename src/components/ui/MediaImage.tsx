@@ -1,6 +1,7 @@
 import Image from "next/image";
 
 import type { MediaAsset } from "@/content/types";
+import { withBasePath } from "@/lib/base-path";
 
 /**
  * Responsive image in a fixed-ratio frame (no layout shift). Raster images are
@@ -22,14 +23,15 @@ export function MediaImage({
   rounded?: boolean;
   className?: string;
 }) {
-  const isUnoptimized = media.src.endsWith(".svg") || media.src.startsWith("/media/");
+  const src = withBasePath(media.src);
+  const isUnoptimized = src.endsWith(".svg") || src.startsWith(withBasePath("/media/"));
   return (
     <div
       className={`relative overflow-hidden bg-warm ${rounded ? "rounded-[var(--radius-media)]" : ""} ${className}`}
       style={{ aspectRatio: ratio }}
     >
       <Image
-        src={media.src}
+        src={src}
         alt={media.alt}
         fill
         sizes={sizes}
