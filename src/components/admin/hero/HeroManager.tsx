@@ -19,6 +19,7 @@ import { formatWib } from "@/components/admin/format";
 import { Notice } from "@/components/admin/Notice";
 import { PaginationNav } from "@/components/admin/PaginationNav";
 import { ADMIN_HERO_PATH, buildHeroAdminHref, HERO_SET_ACTION } from "@/server/homepage/constants";
+import { withBasePath } from "@/lib/base-path";
 import type { HeroArticleCard, HeroManagerData } from "@/server/homepage/hero";
 
 const TEMPLATE_FILTER_OPTIONS = [
@@ -221,7 +222,7 @@ export function HeroManager({ data }: { data: HeroManagerData }) {
 
               <div className="flex flex-wrap items-center gap-2 pt-1">
                 <a
-                  href={`/artikel/${effective.slug}`}
+                  href={withBasePath(`/artikel/${effective.slug}`)}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="admin-button-quiet h-9 px-3 text-xs"
@@ -535,7 +536,7 @@ function CandidateRow({
 
       <div className="flex shrink-0 flex-wrap items-center gap-2">
         <a
-          href={`/artikel/${item.slug}`}
+          href={withBasePath(`/artikel/${item.slug}`)}
           target="_blank"
           rel="noopener noreferrer"
           className="admin-button-quiet h-9 px-2.5 text-xs"

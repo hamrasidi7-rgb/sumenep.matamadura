@@ -19,6 +19,7 @@ import {
   PER_PAGE_OPTIONS,
 } from "@/lib/admin-pagination";
 import { SITE } from "@/lib/site";
+import { withBasePath } from "@/lib/base-path";
 import { editorOptions, listArticles } from "@/server/articles/queries";
 import { STATE_FILTERS } from "@/server/articles/status";
 import { requireAdmin } from "@/server/auth/next";
@@ -224,7 +225,7 @@ export default async function ArticlesPage({ searchParams }: { searchParams: Pro
                     <>
                       <WhatsappChannelCopy title={a.title} standfirst={a.standfirst} slug={a.slug} siteUrl={SITE.url} />
                       <a
-                        href={`/artikel/${a.slug}`}
+                        href={withBasePath(`/artikel/${a.slug}`)}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="inline-flex min-h-8 items-center gap-1 rounded-md border border-line bg-paper px-2.5 text-xs font-semibold text-ink transition-colors hover:border-ink/40 hover:bg-warm"

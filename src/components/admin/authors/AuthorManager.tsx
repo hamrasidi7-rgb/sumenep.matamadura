@@ -13,6 +13,7 @@ import {
 import { useMedia } from "@/components/admin/editor/MediaContext";
 import { Notice } from "@/components/admin/Notice";
 import { WordCounter } from "@/components/admin/WordCounter";
+import { withBasePath } from "@/lib/base-path";
 import { slugify } from "@/lib/article-slug";
 import type { AuthorAdminRow } from "@/server/authors/service";
 
@@ -163,7 +164,7 @@ export function AuthorManager({ authors }: { authors: AuthorAdminRow[] }) {
                   <div className="flex max-w-full flex-wrap items-center gap-2 sm:ml-auto sm:justify-end">
                     {(a.isActive || a.articleCount > 0) && (
                       <a
-                        href={`/penulis/${a.slug}`}
+                        href={withBasePath(`/penulis/${a.slug}`)}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="inline-flex min-h-8 items-center gap-1 rounded-md border border-line bg-paper px-2.5 text-xs font-semibold whitespace-nowrap text-ink hover:border-ink/40 hover:bg-warm"

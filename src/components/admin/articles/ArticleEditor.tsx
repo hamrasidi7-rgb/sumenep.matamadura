@@ -27,6 +27,7 @@ import { Notice } from "@/components/admin/Notice";
 import { WordCounter } from "@/components/admin/WordCounter";
 import { articleEditPath } from "@/lib/admin-pagination";
 import { EMPTY_DOC, type DocNode } from "@/lib/article-doc";
+import { withBasePath } from "@/lib/base-path";
 import { ensureBrowserUrlInBasePath, replaceBrowserPath } from "@/lib/browser-url";
 import { assessFeaturedImage, FEATURED_IMAGE_LABEL } from "@/lib/media-crop";
 import { slugify } from "@/lib/article-slug";
@@ -536,7 +537,7 @@ function Editor(props: EditorProps) {
           <div className="ml-auto flex items-center gap-2">
             {articleId && (
               <a
-                href={`/pratinjau/${articleId}`}
+                href={withBasePath(`/pratinjau/${articleId}`)}
                 target="_blank"
                 rel="noopener"
                 className="admin-button-quiet min-h-10 px-3"
@@ -545,7 +546,7 @@ function Editor(props: EditorProps) {
                     e.preventDefault();
                     void ensureSaved().then((ok) => {
                       if (ok && latest.current.articleId) {
-                        window.open(`/pratinjau/${latest.current.articleId}`, "_blank", "noopener");
+                        window.open(withBasePath(`/pratinjau/${latest.current.articleId}`), "_blank", "noopener");
                       }
                     });
                   }
@@ -951,7 +952,7 @@ function HeroPanel({ heroId, onChange, disabled, error }: { heroId: string; onCh
     setCropBusy(true);
     setCropFeedback(null);
     try {
-      const res = await fetch("/api/admin/media", {
+      const res = await fetch(withBasePath("/api/admin/media"), {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({

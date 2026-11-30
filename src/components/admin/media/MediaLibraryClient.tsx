@@ -25,6 +25,7 @@ import {
 import { formatBytes, formatWib } from "@/components/admin/format";
 import { FocalPointPicker } from "@/components/admin/media/FocalPointPicker";
 import { Notice } from "@/components/admin/Notice";
+import { withBasePath } from "@/lib/base-path";
 import { FEATURED_IMAGE_LABEL } from "@/lib/media-crop";
 import type {
   MediaFolderSummary,
@@ -180,7 +181,7 @@ export function MediaLibraryClient({
         form.append("focalY", String(uploadFocal.focalY));
       }
 
-      const res = await fetch("/api/admin/media", { method: "POST", body: form });
+      const res = await fetch(withBasePath("/api/admin/media"), { method: "POST", body: form });
       const body = await res.json();
       if (!res.ok) {
         setNotice({ tone: "error", message: body.error ?? "Gagal mengunggah gambar." });
@@ -341,7 +342,7 @@ export function MediaLibraryClient({
       {/* Bilah Aksi Utama + Pencarian + Filter */}
       <div className="space-y-4 rounded-xl border border-line bg-paper p-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <form method="get" action="/admin/media" className="flex min-w-0 flex-1 items-center gap-2 sm:max-w-md">
+          <form method="get" action={withBasePath("/admin/media")} className="flex min-w-0 flex-1 items-center gap-2 sm:max-w-md">
             {data.query.folder !== "semua" && (
               <input type="hidden" name="folder" value={data.query.folder} />
             )}

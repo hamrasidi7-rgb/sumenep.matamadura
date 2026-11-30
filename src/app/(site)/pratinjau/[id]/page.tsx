@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 
 import { ArticleTemplate } from "@/components/article/templates";
 import { STATE_LABEL, articleState } from "@/server/articles/status";
+import { withBasePath } from "@/lib/base-path";
 import { articleViewForPreview } from "@/server/articles/view";
 import { requireAdmin } from "@/server/auth/next";
 import { getDb } from "@/server/db";
@@ -34,7 +35,7 @@ export default async function PreviewPage({ params }: { params: Promise<{ id: st
             <strong className="mr-2 rounded bg-amber-600 px-1.5 py-0.5 text-xs text-white">PRATINJAU</strong>
             Status: {STATE_LABEL[state]}. Menampilkan versi yang terakhir disimpan. Halaman ini hanya untuk Admin dan tidak diindeks.
           </p>
-          <a href={`/admin/artikel/${id}`} className="font-semibold underline">Kembali ke editor</a>
+          <a href={withBasePath(`/admin/artikel/${id}`)} className="font-semibold underline">Kembali ke editor</a>
         </div>
       </div>
       <ArticleTemplate article={found.view} related={[]} />

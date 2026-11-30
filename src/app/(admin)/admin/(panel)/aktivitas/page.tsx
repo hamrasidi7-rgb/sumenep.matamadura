@@ -17,6 +17,7 @@ import {
 } from "@/server/activity/queries";
 import { requireAdmin } from "@/server/auth/next";
 import { getDb } from "@/server/db";
+import { withBasePath } from "@/lib/base-path";
 
 export const metadata: Metadata = { title: "Aktivitas & Keamanan" };
 export const dynamic = "force-dynamic";
@@ -114,7 +115,7 @@ export default async function ActivityAuditPage({
 
       {/* Filter Bar */}
       <section className="mt-6 rounded-xl border border-line bg-paper p-4" aria-label="Filter aktivitas">
-        <form method="get" action="/admin/aktivitas" className="grid gap-3 md:grid-cols-[minmax(0,1fr)_10rem_9.5rem_9.5rem_auto]">
+        <form method="get" action={withBasePath("/admin/aktivitas")} className="grid gap-3 md:grid-cols-[minmax(0,1fr)_10rem_9.5rem_9.5rem_auto]">
           {data.query.kategori !== "semua" && (
             <input type="hidden" name="kategori" value={data.query.kategori} />
           )}

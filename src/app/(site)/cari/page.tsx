@@ -2,6 +2,7 @@ import { Search } from "lucide-react";
 import type { Metadata } from "next";
 
 import { ArchiveView } from "@/components/article/ArchiveView";
+import { withBasePath } from "@/lib/base-path";
 import { searchArticles } from "@/lib/content";
 
 export const dynamic = "force-dynamic";
@@ -23,7 +24,7 @@ export default async function CariPage({ searchParams }: { searchParams: Promise
       query={q ? { q } : undefined}
       empty={q ? "Tidak ada tulisan yang cocok. Coba kata kunci lain." : "Ketik kata kunci untuk mencari tulisan."}
     >
-      <form action="/cari" role="search" className="mt-6 flex items-center gap-2 rounded-full border border-ink py-1 pr-1 pl-5 focus-within:ring-2 focus-within:ring-brand/30">
+      <form action={withBasePath("/cari")} role="search" className="mt-6 flex items-center gap-2 rounded-full border border-ink py-1 pr-1 pl-5 focus-within:ring-2 focus-within:ring-brand/30">
         <label htmlFor="q" className="sr-only">
           Kata kunci
         </label>

@@ -4,6 +4,7 @@ import { Check, ImageUp, Loader2, Search, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 import { FocalPointPicker } from "@/components/admin/media/FocalPointPicker";
+import { withBasePath } from "@/lib/base-path";
 import { FEATURED_IMAGE_LABEL, type MediaUploadPreset } from "@/lib/media-crop";
 import type { MediaDto } from "@/server/media/service";
 
@@ -69,7 +70,7 @@ export function MediaPicker({
       try {
         const sp = new URLSearchParams({ limit: "48", q: query });
         if (folderFilter) sp.set("folder", folderFilter);
-        const res = await fetch(`/api/admin/media?${sp.toString()}`, { signal: controller.signal });
+        const res = await fetch(withBasePath(`/api/admin/media?${sp.toString()}`), { signal: controller.signal });
         const body = await res.json();
         if (res.ok) {
           setItems(body.media as MediaDto[]);
@@ -123,7 +124,7 @@ export function MediaPicker({
         form.append("focalX", String(focal.focalX));
         form.append("focalY", String(focal.focalY));
       }
-      const res = await fetch("/api/admin/media", { method: "POST", body: form });
+      const res = await fetch(withBasePath("/api/admin/media"), { method: "POST", body: form });
       const body = await res.json();
       if (!res.ok) {
         setError(body.error ?? "Gagal mengunggah.");
