@@ -8,7 +8,7 @@ export function SiteFooter({ sections }: { sections: Section[] }) {
   const year = new Date().getFullYear();
   const col = (title: string, links: { href: string; label: string }[], wide = false) => (
     <div className={wide ? "col-span-2 md:col-span-1" : undefined}>
-      <h2 className="font-display text-[var(--color-primary)] text-xs font-semibold tracking-[0.04em] uppercase">{title}</h2>
+      <h2 className="editorial-label text-[var(--color-primary)]">{title}</h2>
       <ul className="mt-3 space-y-0.5">
         {links.map((l) => (
           <li key={l.href}>

@@ -32,7 +32,7 @@ export function Breadcrumb({ article, className = "" }: { article: ArticleView; 
 
 /**
  * Header editorial artikel (ditempatkan tepat di bawah foto utama & caption):
- * Kategori/Rubrik → Judul (Lora bold, rata kiri) → Lead (Lora, rata kiri) →
+ * Kategori/Rubrik → Judul (Source Serif 4, rata kiri) → Lead (Source Serif 4, rata kiri) →
  * Identitas Penulis/Tanggal/Waktu Baca → Tombol Berbagi.
  * Konsisten pada template Standard, Feature, dan Spotlight.
  */
@@ -51,7 +51,7 @@ export function ArticleHeader({
         {article.section && (
           <Link
             href={sectionHref(article.section)}
-            className="link-underline inline-block font-sans text-[0.75rem] leading-tight font-semibold tracking-[0.08em] text-brand uppercase"
+            className="editorial-label link-underline inline-block text-brand"
           >
             {article.section.name}
           </Link>

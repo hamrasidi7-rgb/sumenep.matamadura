@@ -116,7 +116,7 @@ export default async function HomePage() {
       ) : (
         <section className="container-site py-12 md:py-16" aria-label="Beranda SUMENEP">
           <div className="max-w-2xl border-b border-border pb-8">
-            <p className="font-display text-2xl font-bold text-[var(--color-text-primary)] md:text-3xl">
+            <p className="headline-secondary text-[var(--color-text-primary)]">
               Redaksi sedang menyiapkan laporan terbaru.
             </p>
             <p className="mt-2 font-sans text-base text-[var(--color-text-secondary)]">

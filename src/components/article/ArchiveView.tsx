@@ -44,8 +44,8 @@ export function ArchiveView({
             )}
           </ol>
         </nav>
-        <h1 className="font-display mt-3 text-[2.125rem] leading-[1.08] font-bold tracking-[-0.015em] text-ink md:text-5xl">{title}</h1>
-        {description && <p className="font-display mt-3 text-[1.1875rem] leading-snug text-muted md:text-[1.375rem]">{description}</p>}
+        <h1 className="headline-main mt-3">{title}</h1>
+        {description && <p className="editorial-lead mt-3">{description}</p>}
         {children}
       </header>
 

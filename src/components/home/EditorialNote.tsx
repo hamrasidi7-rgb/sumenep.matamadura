@@ -30,7 +30,7 @@ export function EditorialNote({ rubrics = [] }: { rubrics: EditorialRubric[] }) 
           <span className="min-w-0">
             <h2
               id="membaca-sumenep-perspektif"
-              className="font-display text-[clamp(1rem,4.5vw,1.75rem)] leading-[1.05] font-bold tracking-[-0.025em] text-[#a91d32] uppercase"
+              className="headline-secondary text-[#a91d32] uppercase"
             >
               Membaca Sumenep dari Perspektif
             </h2>
@@ -52,7 +52,7 @@ export function EditorialNote({ rubrics = [] }: { rubrics: EditorialRubric[] }) 
                     sizes="(max-width: 767px) 46vw, (max-width: 1279px) 30vw, 20vw"
                     className="w-full rounded-xl shadow-[0_2px_8px_rgb(23_23_23/0.10)] transition duration-200 group-hover:shadow-[0_5px_14px_rgb(23_23_23/0.16)]"
                   />
-                  <span className="mt-2 block font-display text-[0.9375rem] leading-[1.1] font-semibold text-[#8f1b30] transition-colors group-hover:text-[#c51f3a] md:mt-2.5 md:text-base">
+                  <span className="headline-small mt-2 block text-[#8f1b30] transition-colors group-hover:text-[#c51f3a] md:mt-2.5">
                     {name}
                   </span>
                 </Link>
@@ -84,10 +84,10 @@ export function EditorialLatestStories({ stories = [] }: { stories: EditorialLat
               className="w-28 shrink-0 rounded-lg md:w-48"
             />
             <span className="min-w-0 flex-1">
-              <span className="line-clamp-2 block font-display text-[1rem] leading-[1.12] font-bold tracking-[-0.012em] text-[#191919] transition-colors group-hover:text-[#a91d32] md:text-xl">
+              <span className="headline-small line-clamp-2 block text-[#191919] transition-colors group-hover:text-[#a91d32]">
                 {article.title}
               </span>
-              <span className="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 font-sans text-xs leading-snug text-[#666] md:mt-2 md:text-sm">
+              <span className="editorial-meta mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[#666] md:mt-2">
                 <span className="font-semibold text-[#a91d32]">{channelName}</span>
                 <span aria-hidden className="text-[#aaa]">|</span>
                 <time dateTime={article.publishedAt}>{formatDate(article.publishedAt)}</time>

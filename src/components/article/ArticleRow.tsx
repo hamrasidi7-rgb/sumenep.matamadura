@@ -36,12 +36,12 @@ export function ArticleRow({
             {a.section.name}
           </Link>
         )}
-        <H className="font-display mt-0.5 text-[1.1875rem] leading-[1.2] font-bold tracking-[-0.005em] text-balance text-ink md:mt-1 md:text-[1.5rem] xl:text-[1.625rem]">
+        <H className="headline-small mt-0.5 text-ink md:mt-1">
           <Link href={href} className="hover:text-brand-deep">
             {a.title}
           </Link>
         </H>
-        <p className="mt-1.5 line-clamp-2 font-serif text-[0.9375rem] leading-[1.6] text-muted md:mt-2 md:line-clamp-3 md:text-[1.0625rem]">
+        <p className="editorial-summary mt-1.5 line-clamp-2 text-muted md:mt-2 md:line-clamp-3">
           {a.standfirst}
         </p>
         {/* Phones: author and date on their own lines (names never split).

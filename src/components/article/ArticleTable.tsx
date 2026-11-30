@@ -27,7 +27,7 @@ export function ArticleTable({
           style={wide ? { minWidth: `${header.length * 9}rem` } : undefined}
         >
           {caption && (
-            <caption className="font-serif border-b border-line bg-warm px-4 py-3 text-left text-[1.0625rem] font-bold text-[#252525]">
+            <caption className="headline-small border-b border-line bg-warm px-4 py-3 text-left text-[#252525]">
               {caption}
             </caption>
           )}

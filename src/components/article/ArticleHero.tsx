@@ -5,14 +5,14 @@ import { ArticleImage } from "./ArticleImage";
 export type ArticleHeroVariant = "column" | "wide" | "spotlight";
 
 const CONTAINER_WIDTH: Record<ArticleHeroVariant, string> = {
-  column: "max-w-[40rem]",
-  wide: "max-w-[40rem]",
+  column: "max-w-[39.5rem]",
+  wide: "max-w-[39.5rem]",
   spotlight: "max-w-[42rem]",
 };
 
 const IMAGE_SIZES: Record<ArticleHeroVariant, string> = {
-  column: "(min-width: 768px) 640px, 100vw",
-  wide: "(min-width: 768px) 640px, 100vw",
+  column: "(min-width: 768px) 632px, 100vw",
+  wide: "(min-width: 768px) 632px, 100vw",
   spotlight: "(min-width: 768px) 672px, 100vw",
 };
 

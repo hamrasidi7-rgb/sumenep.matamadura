@@ -19,7 +19,7 @@ export function AuthorAvatar({ author, size = 40 }: { author: Author; size?: num
   return (
     <span
       aria-hidden
-      className="font-display inline-flex shrink-0 items-center justify-center rounded-full bg-brand font-bold text-white italic"
+      className="font-sans inline-flex shrink-0 items-center justify-center rounded-full bg-brand font-bold text-white italic"
       style={{ width: size, height: size, fontSize: size * 0.48 }}
     >
       {initial}

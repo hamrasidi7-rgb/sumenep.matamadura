@@ -15,6 +15,7 @@ export function ArticleImage({
   rounded = true,
   group = "artikel",
   caption = true,
+  captionVariant = "below",
   className = "",
   mediaClassName = "",
   captionClassName = "",
@@ -26,12 +27,13 @@ export function ArticleImage({
   rounded?: boolean;
   group?: string;
   caption?: boolean;
+  captionVariant?: "below" | "overlay";
   className?: string;
   mediaClassName?: string;
   captionClassName?: string;
 }) {
   return (
-    <figure className={className}>
+    <figure className={`${captionVariant === "overlay" ? "article-figure--caption-overlay" : ""} ${className}`}>
       <button
         type="button"
         data-lightbox=""
@@ -51,7 +53,7 @@ export function ArticleImage({
           className={mediaClassName}
         />
       </button>
-      {caption && <ImageCaption caption={image.caption} credit={image.credit} className={captionClassName} />}
+      {caption && <ImageCaption caption={image.caption} credit={image.credit} className={captionClassName} variant={captionVariant} />}
     </figure>
   );
 }

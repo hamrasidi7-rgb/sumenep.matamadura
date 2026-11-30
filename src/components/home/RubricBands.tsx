@@ -36,12 +36,12 @@ export function RubricBands({ bands }: { bands: HomepageRubricBand[] }) {
                       />
                     </Link>
                     <div className="mt-3 text-left">
-                      <h3 className="font-display mt-1 text-left text-[clamp(1.125rem,4vw,1.5rem)] leading-[1.05] font-bold tracking-[-0.018em] text-[var(--color-text-primary)]">
+                      <h3 className="headline-small mt-1 text-left text-[var(--color-text-primary)]">
                         <Link href={href} className="hover:text-brand-deep">
                           {a.title}
                         </Link>
                       </h3>
-                      <p className="mt-2 text-left text-[var(--color-text-secondary)] font-sans text-base leading-[1.5]">
+                      <p className="editorial-summary mt-2 text-left text-[var(--color-text-secondary)]">
                         {a.standfirst}
                       </p>
                       <ArticleMeta

@@ -22,7 +22,7 @@ export function AuthorBio({ author }: { author?: Partial<Author> | null }) {
       data-testid="author-box"
       className="mt-12 rounded-sm border border-[#E6DFD3] border-t-2 border-t-[#A61B2B] bg-[#FAF6F0] p-5 sm:p-6 md:p-7"
     >
-      <p className="font-sans text-[0.6875rem] font-semibold tracking-[0.14em] text-[#A61B2B] uppercase">
+      <p className="editorial-label text-[#A61B2B]">
         Tentang Penulis
       </p>
       <div className="mt-3.5 flex flex-col gap-4 sm:flex-row sm:items-start sm:gap-5">
@@ -35,14 +35,14 @@ export function AuthorBio({ author }: { author?: Partial<Author> | null }) {
           <AuthorAvatar author={resolved} size={72} />
         </Link>
         <div className="min-w-0 flex-1">
-          <h2 className="font-serif text-[1.25rem] leading-snug font-bold break-words text-[#252525] sm:text-[1.375rem]">
+          <h2 className="headline-secondary break-words text-[#252525]">
             <Link href={`/penulis/${resolved.slug}`} className="transition-colors hover:text-[#A61B2B] hover:underline underline-offset-4">
               {resolved.name}
             </Link>
           </h2>
-          <p className="mt-0.5 font-sans text-sm font-medium text-[#5b5f66]">{resolved.role}</p>
+          <p className="editorial-meta mt-0.5 text-[#5b5f66]">{resolved.role}</p>
           {resolved.bio && (
-            <p className="mt-3 font-serif text-[1rem] leading-[1.6] text-[#252525] sm:text-[1.0625rem]">
+            <p className="editorial-summary mt-3 text-[#252525]">
               {resolved.bio}
             </p>
           )}

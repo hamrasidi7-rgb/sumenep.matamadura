@@ -19,7 +19,7 @@ export function ArticleMetadata({
   return (
     <div className={`flex items-center gap-2.5 ${align === "center" ? "justify-center text-left" : ""}`}>
       <AuthorAvatar author={article.author} size={34} />
-      <div className="min-w-0 font-sans text-[0.75rem] leading-[1.4] font-normal md:text-[0.8125rem]">
+      <div className="editorial-meta min-w-0">
         <p className={muted}>
           Oleh{" "}
           <Link href={`/penulis/${article.author.slug}`} rel="author" className={`link-underline font-semibold ${strong}`}>

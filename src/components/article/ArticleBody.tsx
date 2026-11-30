@@ -32,9 +32,8 @@ function List({ ordered, items }: { ordered: boolean; items: ListItem[] }) {
 }
 
 /**
- * Renders the normalised editorial article body (Nieman Reports reference typography):
- * Lora Regular 17px/1.6 (mobile) · 19px/1.65 (tablet) · 20px/1.65 (desktop), #252525.
- * Headings H2/H3 use Lora Bold; captions and UI labels remain sans-serif.
+ * Article paragraphs use Literata 17px/19px at 1.70 leading. Editorial headings
+ * and quotations use Source Serif 4; captions and interface labels use Source Sans 3.
  */
 export function ArticleBody({
   blocks,
@@ -55,7 +54,7 @@ export function ArticleBody({
   return (
     <div
       data-article-body=""
-      className="flow-root font-serif text-[1.125rem] leading-[1.65] font-medium text-[#242424] md:text-[1.1875rem] md:leading-[1.68]"
+      className="article-body flow-root"
     >
       {blocks.map((b, i) => {
         const slot = i === firstHeading && beforeFirstHeading ? beforeFirstHeading : null;
@@ -66,9 +65,9 @@ export function ArticleBody({
               return (
                 <p
                   data-drop-cap={showDropCap ? "true" : undefined}
-                  className={`mb-6 font-medium text-[#242424] ${
+                  className={`${
                     showDropCap
-                      ? "clear-left first-letter:float-left first-letter:mt-1 first-letter:mr-3 first-letter:font-serif first-letter:text-[3.75em] first-letter:leading-[0.82] first-letter:font-semibold first-letter:text-[#A61B2B]"
+                      ? "clear-left first-letter:float-left first-letter:mt-1 first-letter:mr-3 first-letter:font-display first-letter:text-[3.75em] first-letter:leading-[0.82] first-letter:font-medium first-letter:text-[#A61B2B]"
                       : ""
                   }`}
                 >
@@ -81,19 +80,19 @@ export function ArticleBody({
               const H = b.level === 2 ? "h2" : b.level === 3 ? "h3" : "h4";
               const cls =
                 b.level === 2
-                  ? "mt-10 mb-3.5 text-[1.3125rem] leading-[1.42] md:text-[1.5rem] md:leading-[1.42]"
+                  ? "headline-secondary mt-10 mb-3.5"
                   : b.level === 3
-                    ? "mt-8 mb-3 text-[1.15625rem] leading-[1.45] md:text-[1.28125rem] md:leading-[1.45]"
-                    : "mt-7 mb-2 text-[1.0625rem] leading-[1.45] md:text-[1.125rem]";
+                    ? "headline-small mt-8 mb-3"
+                    : "headline-small mt-7 mb-2";
               return (
-                <H id={b.id} className={`clear-both scroll-mt-20 font-serif font-semibold tracking-[-0.01em] text-[#171717] ${cls}`}>
+                <H id={b.id} className={`clear-both scroll-mt-20 text-[#171717] ${cls}`}>
                   <RichInline content={b.content} />
                 </H>
               );
             }
             case "quote":
               return (
-                <blockquote className="clear-both my-8 border-l-4 border-[#A61B2B]/75 pl-5 font-serif text-[1.05em] leading-[1.5] font-normal text-[#222222] italic">
+                <blockquote className="editorial-quote clear-both my-8 border-l-4 border-[#A61B2B]/75 pl-5 text-[#222222] italic">
                   <p>
                     <RichInline content={b.content} />
                   </p>

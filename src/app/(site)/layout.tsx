@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, Lora, Newsreader, Source_Serif_4, Teko } from "next/font/google";
+import { Literata, Source_Sans_3, Source_Serif_4 } from "next/font/google";
 
 import { ChatorWidget } from "@/components/chator/ChatorWidget";
 import { SiteFooter } from "@/components/layout/SiteFooter";
@@ -9,39 +9,33 @@ import { IS_PRODUCTION_SITE, SITE } from "@/lib/site";
 
 import "./globals.css";
 
-const newsreader = Newsreader({
-  subsets: ["latin"],
-  style: ["normal", "italic"],
-  variable: "--font-newsreader",
-  display: "swap",
-});
-
-const lora = Lora({
-  subsets: ["latin"],
-  style: ["normal", "italic"],
-  variable: "--font-lora",
-  display: "swap",
-});
-
 const sourceSerif4 = Source_Serif_4({
+  weight: ["400", "500"],
   subsets: ["latin"],
-  weight: ["400", "700"],
   style: ["normal"],
   variable: "--font-source-serif-4",
   display: "swap",
+  preload: true,
 });
 
-const inter = Inter({
+// 700 is for bold runs in article body (RichInline renders `font-bold`); without it the
+// browser synthesises a faux bold. Not preloaded, so the file is fetched only when used.
+const literata = Literata({
+  weight: ["400", "700"],
   subsets: ["latin"],
-  variable: "--font-inter",
+  style: ["normal", "italic"],
+  variable: "--font-literata",
   display: "swap",
+  preload: false,
 });
 
-const teko = Teko({
+const sourceSans3 = Source_Sans_3({
+  weight: "variable",
   subsets: ["latin"],
-  weight: ["500", "600"],
-  variable: "--font-wordmark",
+  style: ["normal"],
+  variable: "--font-source-sans-3",
   display: "swap",
+  preload: true,
 });
 
 export const metadata: Metadata = {
@@ -70,7 +64,7 @@ export const viewport: Viewport = {
 export default async function SiteLayout({ children }: { children: React.ReactNode }) {
   const sections = await getSections();
   return (
-    <html lang="id" data-scroll-behavior="smooth" className={`${newsreader.variable} ${lora.variable} ${sourceSerif4.variable} ${inter.variable} ${teko.variable}`}>
+    <html lang="id" data-scroll-behavior="smooth" className={`${sourceSerif4.variable} ${literata.variable} ${sourceSans3.variable}`}>
       <body>
         <a
           href="#konten"

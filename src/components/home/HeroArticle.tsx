@@ -11,8 +11,8 @@ import type { ArticleView } from "@/lib/content";
  * Layout:
  * 1. Featured image directly below header: full-width edge-to-edge on mobile,
  *    editorial container on desktop, 16:9 ratio, object-fit: cover.
- * 2. Details below image: Category, Headline (Newsreader serif),
- *    Lead (Inter), and Author Metadata.
+ * 2. Details below image: Category, Source Serif 4 headline and lead,
+ *    and Source Sans 3 metadata.
  */
 export function HeroArticle({ article }: { article: ArticleView }) {
   const href = `/artikel/${article.slug}`;
@@ -38,7 +38,7 @@ export function HeroArticle({ article }: { article: ArticleView }) {
           {article.section && (
             <Link
               href={sectionHref(article.section)}
-              className="text-[var(--color-primary)] font-sans text-xs sm:text-sm font-semibold tracking-[0.04em] uppercase link-underline"
+              className="editorial-label text-[var(--color-primary)] link-underline"
             >
               {article.section.name}
             </Link>
@@ -46,21 +46,21 @@ export function HeroArticle({ article }: { article: ArticleView }) {
 
           <h2
             id="berita-utama"
-            className="font-display mt-1.5 sm:mt-2 text-[clamp(1.75rem,4.5vw,2.875rem)] leading-[1.08] font-bold tracking-[-0.018em] text-[var(--color-text-primary)]"
+            className="headline-main mt-1.5 sm:mt-2"
           >
             <Link href={href} className="hover:text-brand-deep">
               {article.title}
             </Link>
           </h2>
 
-          <p className="font-sans mt-2.5 sm:mt-3 text-[1rem] sm:text-[1.0625rem] md:text-[1.1875rem] leading-[1.5] text-[var(--color-text-secondary)]">
+          <p className="editorial-lead mt-2.5 sm:mt-3">
             {article.standfirst}
           </p>
 
           <div className="mt-3.5 sm:mt-4 md:mt-5 flex items-center gap-3">
             <AuthorAvatar author={article.author} size={40} />
             <div className="min-w-0">
-              <p className="font-sans text-[0.875rem] leading-snug text-[var(--color-text-primary)] md:text-[0.9375rem]">
+              <p className="editorial-meta text-[var(--color-text-primary)]">
                 Oleh{" "}
                 <Link href={`/penulis/${article.author.slug}`} className="link-underline font-semibold">
                   {article.author.name}

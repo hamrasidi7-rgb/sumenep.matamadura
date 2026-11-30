@@ -19,16 +19,16 @@ export function LargeStatement({
 
   return (
     <aside className={`clear-both my-10 text-center ${wrap}`} data-block="large-statement">
-      <p className={`font-serif text-[2.25rem] leading-[1.08] font-bold tracking-[-0.02em] text-balance md:text-[3.125rem] ${accent}`}>
+      <p className={`headline-main text-balance ${accent}`}>
         {headline}
       </p>
       {description && (
-        <p className="mx-auto mt-3 max-w-[38rem] font-serif text-[1.0625rem] leading-[1.55] text-[#252525] md:text-[1.1875rem]">
+        <p className="editorial-lead mx-auto mt-3">
           {description}
         </p>
       )}
       {source && (
-        <p className="mt-3 font-sans text-xs font-medium tracking-[0.06em] text-[#62666D] uppercase">
+        <p className="editorial-label mt-3 font-medium text-[#62666D]">
           {source}
         </p>
       )}
@@ -55,10 +55,10 @@ export function FactBox({
 }) {
   return (
     <aside className={`clear-both my-9 rounded-r-lg border border-l-4 p-5 md:p-6 ${FACT_TONES[tone]}`} data-block="fact-box">
-      <p className="font-sans text-[0.75rem] font-bold tracking-[0.11em] text-[#A61B2B] uppercase">
+      <p className="editorial-label text-[#A61B2B]">
         Kotak Fakta
       </p>
-      <h3 className="mt-1 font-serif text-[1.25rem] leading-snug font-bold text-[#252525] md:text-[1.375rem]">
+      <h3 className="headline-secondary mt-1 text-[#252525]">
         {title}
       </h3>
       {items.length > 0 && (
@@ -72,7 +72,7 @@ export function FactBox({
         </ul>
       )}
       {source && (
-        <p className="mt-3.5 font-sans text-xs text-[#62666D]">
+        <p className="editorial-meta mt-3.5 text-[#62666D]">
           Sumber: {source}
         </p>
       )}
@@ -122,17 +122,17 @@ export function CalloutBox({
   return (
     <aside className={`clear-both my-9 rounded-r-lg border border-l-4 p-5 md:p-6 ${theme.box}`} data-block="callout">
       {label && (
-        <p className={`mb-1 font-sans text-[0.75rem] font-bold tracking-[0.11em] uppercase ${theme.label}`}>
+        <p className={`editorial-label mb-1 ${theme.label}`}>
           {label}
         </p>
       )}
       {title && (
-        <h3 className={`font-serif text-[1.2rem] leading-snug font-bold md:text-[1.35rem] ${theme.title}`}>
+        <h3 className={`headline-small ${theme.title}`}>
           {title}
         </h3>
       )}
       {body && (
-        <p className={`${title ? "mt-2" : ""} whitespace-pre-line font-serif text-[1rem] leading-[1.6] md:text-[1.0625rem] ${theme.body}`}>
+        <p className={`${title ? "mt-2" : ""} editorial-summary whitespace-pre-line ${theme.body}`}>
           {body}
         </p>
       )}
@@ -143,7 +143,7 @@ export function CalloutBox({
 export function EditorialDivider({ variant = "editorial" }: { variant?: DividerVariant }) {
   if (variant === "dots") {
     return (
-      <div className="clear-both my-10 text-center font-serif text-lg tracking-[0.65em] text-[#A61B2B]" role="separator" aria-hidden>
+      <div className="clear-both my-10 text-center font-display text-lg tracking-[0.65em] text-[#A61B2B]" role="separator" aria-hidden>
         •••
       </div>
     );

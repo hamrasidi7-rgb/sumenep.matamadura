@@ -27,22 +27,22 @@ export function LatestArticles({ articles, rubrics }: { articles: ArticleView[];
                   <div className="flex-1 min-w-0">
                     {a.section && (
                       <Link href={sectionHref(a.section)}
-                        className="text-[var(--color-primary)] font-sans text-base font-medium tracking-[0.04em] link-underline"
+                        className="label-section link-underline"
                       >
                         {a.section.name}
                       </Link>
                     )}
                     <h3
-                      className="font-display mt-1.5 text-[clamp(1.5rem,5vw,2rem)] leading-[1.05] font-bold tracking-[-0.018em] text-[var(--color-text-primary)]"
+                      className="headline-small mt-1.5 text-[var(--color-text-primary)]"
                     >
                       <Link href={`/artikel/${a.slug}`} className="hover:text-brand-deep">
                         {a.title}
                       </Link>
                     </h3>
-                    <p className="mt-2 text-[var(--color-text-secondary)] font-sans text-base leading-[1.5]">
+                    <p className="editorial-summary mt-2 text-[var(--color-text-secondary)]">
                       {a.standfirst}
                     </p>
-                    <p className="mt-2 text-[var(--color-text-primary)] font-sans text-sm">
+                    <p className="editorial-meta mt-2 text-[var(--color-text-primary)]">
                       Oleh{' '}
                       <Link href={`/penulis/${a.author.slug}`} className="link-underline font-medium">
                         {a.author.name}
@@ -68,17 +68,17 @@ export function LatestArticles({ articles, rubrics }: { articles: ArticleView[];
         {/* Rubric index – stays hidden on mobile, shown on xl */}
         <aside aria-labelledby="indeks-rubrik" className="hidden xl:col-span-4 xl:block">
           <div className="sticky top-8 border-t-2 border-[var(--color-text-primary)] pt-5">
-            <h2 id="indeks-rubrik" className="font-display text-[1.625rem] leading-none font-bold">
+            <h2 id="indeks-rubrik" className="headline-secondary">
               Rubrik
             </h2>
             <ul className="mt-2">
               {rubrics.map((r) => (
                 <li key={r.slug} className="border-b border-border last:border-0 py-3">
                   <Link href={sectionHref(r)} className="group block">
-                    <span className="font-display text-[1.25rem] leading-tight font-bold text-[var(--color-text-primary)] group-hover:text-[var(--color-primary)]">
+                    <span className="headline-small text-[var(--color-text-primary)] group-hover:text-[var(--color-primary)]">
                       {r.name}
                     </span>
-                    <span className="mt-1 block font-sans text-[0.9375rem] leading-snug text-[var(--color-text-secondary)]">
+                    <span className="editorial-summary mt-1 block text-[var(--color-text-secondary)]">
                       {r.description}
                     </span>
                   </Link>

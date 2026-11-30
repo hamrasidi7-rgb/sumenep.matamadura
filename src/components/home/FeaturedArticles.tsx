@@ -34,18 +34,18 @@ export function FeaturedArticles({ articles }: { articles: ArticleView[] }) {
               <div className="mt-3">
                 {a.section && (
                   <Link href={sectionHref(a.section)}
-                    className="text-[var(--color-primary)] font-sans text-base font-medium tracking-[0.04em] link-underline">
+                    className="label-section link-underline">
                     {a.section.name}
                   </Link>
                 )}
                 <h3
-                  className="font-display mt-1.5 text-[clamp(1.125rem,4vw,1.5rem)] leading-[1.05] font-bold tracking-[-0.018em] text-[var(--color-text-primary)]"
+                  className="headline-small mt-1.5 text-[var(--color-text-primary)]"
                 >
                   <Link href={href} className="hover:text-brand-deep">
                     {a.title}
                   </Link>
                 </h3>
-                <p className="mt-2 text-[var(--color-text-secondary)] font-sans text-base leading-[1.5]">
+                <p className="editorial-summary mt-2 text-[var(--color-text-secondary)]">
                   {a.standfirst}
                 </p>
                 <ArticleMeta

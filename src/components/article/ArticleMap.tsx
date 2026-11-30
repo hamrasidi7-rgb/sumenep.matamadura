@@ -20,7 +20,7 @@ export function ArticleMap({
 }) {
   return (
     <figure className="my-10">
-      {title && <p className="font-display mb-3 text-[1.1875rem] font-bold text-ink md:text-[1.3125rem]">{title}</p>}
+      {title && <p className="headline-secondary mb-3 text-ink">{title}</p>}
       <div className="relative aspect-[4/3] overflow-hidden rounded-lg border border-line bg-warm md:aspect-[16/10]">
         <iframe
           src={osmEmbedUrl(latitude, longitude, zoom, marker)}

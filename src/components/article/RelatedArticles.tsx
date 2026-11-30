@@ -11,7 +11,7 @@ export function RelatedArticles({ articles }: { articles: ArticleView[] }) {
   return (
     <aside aria-labelledby="artikel-terkait" className="mx-auto mt-12 w-full max-w-[62rem] px-[22px] sm:px-6 md:mt-16 md:px-8">
       <div className="mx-auto max-w-[40rem] border-t border-[#DEDAD4] pt-5 md:max-w-[56rem]">
-        <h2 id="artikel-terkait" className="font-serif text-[1.25rem] leading-[1.25] font-semibold text-[#171717] md:text-[1.4375rem]">
+        <h2 id="artikel-terkait" className="headline-secondary text-[#171717]">
           Artikel terkait
         </h2>
         <ul className="mt-4 grid gap-5 md:mt-6 md:grid-cols-3 md:gap-6">
@@ -26,17 +26,17 @@ export function RelatedArticles({ articles }: { articles: ArticleView[] }) {
                   {a.section && (
                     <Link
                       href={sectionHref(a.section)}
-                      className="link-underline inline-block font-sans text-[0.6875rem] leading-tight font-semibold tracking-[0.08em] text-brand uppercase"
+                      className="editorial-label link-underline inline-block text-brand"
                     >
                       {a.section.name}
                     </Link>
                   )}
-                  <h3 className="font-serif mt-1 line-clamp-3 text-[1rem] leading-[1.25] font-semibold text-[#171717] md:text-[1.09375rem]">
+                  <h3 className="headline-small mt-1 line-clamp-3 text-[#171717]">
                     <Link href={href} className="hover:text-brand-deep">
                       {a.title}
                     </Link>
                   </h3>
-                  <p className="mt-1 font-sans text-[0.75rem] leading-[1.4] font-normal text-[#666666]">
+                  <p className="editorial-meta mt-1 text-[#666666]">
                     <time dateTime={a.publishedAt}>{formatDate(a.publishedAt)}</time>
                   </p>
                 </div>

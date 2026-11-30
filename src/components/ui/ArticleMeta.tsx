@@ -20,8 +20,8 @@ export function ArticleMeta({
   const icon = "size-[1.1em] shrink-0";
   return (
     <p
-      className={`flex flex-wrap items-center gap-y-1 font-sans leading-snug text-muted ${
-        compact ? "gap-x-3.5 text-[0.78125rem] md:text-[0.8125rem]" : "gap-x-2.5 text-[0.8125rem] md:text-sm"
+      className={`editorial-meta flex flex-wrap items-center gap-y-1 text-muted ${
+        compact ? "gap-x-3.5" : "gap-x-2.5"
       } ${className}`}
     >
       <span className="inline-flex items-center gap-1.5 whitespace-nowrap">

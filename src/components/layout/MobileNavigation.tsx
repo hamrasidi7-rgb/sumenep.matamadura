@@ -35,7 +35,7 @@ export function MobileNavigation({ sections }: { sections: Section[] }) {
         <Link
           href={href}
           aria-current={active ? "page" : undefined}
-          className={`font-display flex min-h-[3.25rem] items-center justify-between border-b border-line text-[1.1875rem] leading-tight font-semibold transition-colors hover:text-brand ${
+          className={`font-sans flex min-h-[3.25rem] items-center justify-between border-b border-line text-[1.1875rem] leading-tight font-semibold transition-colors hover:text-brand ${
             active ? "text-brand" : "text-ink"
           }`}
         >
