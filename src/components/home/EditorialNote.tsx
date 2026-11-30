@@ -1,81 +1,101 @@
-import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 
-import { ArticleMeta } from "@/components/ui/ArticleMeta";
 import { MediaImage } from "@/components/ui/MediaImage";
-import type { EditorialNote as Note } from "@/content/types";
+import { sectionHref } from "@/content/sections";
+import type { MediaAsset, Section } from "@/content/types";
+import { withBasePath } from "@/lib/base-path";
+import { formatDate } from "@/lib/format";
 import type { ArticleView } from "@/lib/content";
 
-/** Catatan Sumenep — the rubric that sets SUMENEP apart. A slim banner + optional rubric items. */
-export function EditorialNote({ note, articles = [] }: { note: Note; articles?: ArticleView[] }) {
-  return (
-    <section aria-labelledby="catatan-sumenep" className="container-site mt-8 md:mt-14 xl:mt-16">
-      <Link
-        href={note.href}
-        className="group flex items-center gap-3 bg-[var(--color-surface)] px-4 py-4 md:gap-5 md:px-6 md:py-5 xl:px-8 transition-colors hover:bg-[var(--color-bg)]"
-      >
-        {/* eslint-disable-next-line @next/next/no-img-element -- decorative SVG */}
-        <img
-          src="/illustrations/mercusuar.svg"
-          alt=""
-          width={160}
-          height={120}
-          loading="lazy"
-          className="h-auto w-[4.25rem] shrink-0 md:w-32 xl:w-36"
-        />
-        <span aria-hidden className="w-px self-stretch bg-brand/35" />
-        <div className="min-w-0 flex-1 text-left">
-          <h2
-            id="catatan-sumenep"
-            className="font-display text-left text-[1.3125rem] leading-tight font-bold text-[var(--color-primary)] md:text-[1.875rem] xl:text-[2.125rem]"
-          >
-            {note.title}
-          </h2>
-          <span className="font-display mt-1 block text-left text-[0.9375rem] leading-snug text-ink italic md:text-lg xl:text-xl">
-            {note.description}
-          </span>
-        </div>
-        <ArrowRight
-          aria-hidden
-          className="size-6 shrink-0 text-brand transition-transform group-hover:translate-x-1 md:size-7"
-          strokeWidth={2}
-        />
-      </Link>
+type EditorialRubric = { section: Section; name: string; image: MediaAsset };
+type EditorialLatestStory = { article: ArticleView; channelName: string };
 
-      {articles.length > 0 && (
-        <ul className="mt-6 grid gap-8 md:grid-cols-2 xl:grid-cols-3">
-          {articles.map((a) => {
-            const href = `/artikel/${a.slug}`;
-            return (
-              <li key={a.slug} className="border-b border-border pb-6 last:border-0">
-                <Link href={href} className="block" aria-hidden tabIndex={-1}>
+/** The single homepage box for SUMENEP's five existing CMS rubrics. */
+export function EditorialNote({ rubrics = [] }: { rubrics: EditorialRubric[] }) {
+  return (
+    <section aria-labelledby="membaca-sumenep-perspektif" className="container-site mt-6 md:mt-8 xl:mt-10">
+      <div className="rounded-[20px] border border-[#efe4d8] bg-[#fffaf3] p-3 shadow-[0_2px_12px_rgb(23_23_23/0.08)] md:p-5">
+        <header className="mb-4 flex items-center gap-3 border-b border-[#eaded2] pb-3 md:mb-5 md:gap-4 md:pb-4">
+          <span className="flex size-12 shrink-0 items-center justify-center md:size-16" aria-hidden>
+            {/* eslint-disable-next-line @next/next/no-img-element -- decorative local lighthouse SVG */}
+            <img
+              src={withBasePath("/illustrations/mercusuar.svg")}
+              alt=""
+              width={160}
+              height={120}
+              className="h-auto w-full"
+            />
+          </span>
+          <span aria-hidden className="h-10 w-px shrink-0 bg-[#c51f3a] md:h-12" />
+          <span className="min-w-0">
+            <h2
+              id="membaca-sumenep-perspektif"
+              className="font-display text-[clamp(1rem,4.5vw,1.75rem)] leading-[1.05] font-bold tracking-[-0.025em] text-[#a91d32] uppercase"
+            >
+              Membaca Sumenep dari Perspektif
+            </h2>
+            <span aria-hidden className="mt-2 block h-[3px] w-12 rounded-full bg-[#c51f3a] md:mt-2.5 md:w-16" />
+          </span>
+        </header>
+
+        {rubrics.length > 0 && (
+          <ul className="grid grid-cols-2 gap-2.5 md:grid-cols-3 md:gap-4 xl:grid-cols-5">
+            {rubrics.map(({ section, name, image }) => (
+              <li key={section.slug}>
+                <Link
+                  href={sectionHref(section)}
+                  className="group block h-full rounded-xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#a91d32]"
+                >
                   <MediaImage
-                    media={a.hero}
-                    ratio="16/10"
-                    className="object-cover w-full h-full"
+                    media={image}
+                    ratio="16/9"
+                    sizes="(max-width: 767px) 46vw, (max-width: 1279px) 30vw, 20vw"
+                    className="w-full rounded-xl shadow-[0_2px_8px_rgb(23_23_23/0.10)] transition duration-200 group-hover:shadow-[0_5px_14px_rgb(23_23_23/0.16)]"
                   />
+                  <span className="mt-2 block font-display text-[0.9375rem] leading-[1.1] font-semibold text-[#8f1b30] transition-colors group-hover:text-[#c51f3a] md:mt-2.5 md:text-base">
+                    {name}
+                  </span>
                 </Link>
-                <div className="mt-3 text-left">
-                  <h3 className="font-display mt-1 text-left text-[clamp(1.125rem,4vw,1.5rem)] leading-[1.05] font-bold tracking-[-0.018em] text-[var(--color-text-primary)]">
-                    <Link href={href} className="hover:text-brand-deep">
-                      {a.title}
-                    </Link>
-                  </h3>
-                  <p className="mt-2 text-left text-[var(--color-text-secondary)] font-sans text-base leading-[1.5]">
-                    {a.standfirst}
-                  </p>
-                  <ArticleMeta
-                    publishedAt={a.publishedAt}
-                    readingMinutes={a.readingMinutes}
-                    compact
-                    className="mt-2"
-                  />
-                </div>
               </li>
-            );
-          })}
-        </ul>
-      )}
+            ))}
+          </ul>
+        )}
+      </div>
     </section>
+  );
+}
+
+/** Latest public articles, rendered immediately after the rubric box. */
+export function EditorialLatestStories({ stories = [] }: { stories: EditorialLatestStory[] }) {
+  if (stories.length === 0) return null;
+
+  return (
+    <ul className="container-site mt-3 divide-y divide-[#e8e1db] md:mt-4">
+      {stories.map(({ article, channelName }) => (
+        <li key={article.slug}>
+          <Link
+            href={`/artikel/${article.slug}`}
+            className="group flex items-center gap-3 py-3 md:gap-5 md:py-4"
+          >
+            <MediaImage
+              media={article.hero}
+              ratio="16/9"
+              sizes="(max-width: 767px) 112px, 192px"
+              className="w-28 shrink-0 rounded-lg md:w-48"
+            />
+            <span className="min-w-0 flex-1">
+              <span className="line-clamp-2 block font-display text-[1rem] leading-[1.12] font-bold tracking-[-0.012em] text-[#191919] transition-colors group-hover:text-[#a91d32] md:text-xl">
+                {article.title}
+              </span>
+              <span className="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 font-sans text-xs leading-snug text-[#666] md:mt-2 md:text-sm">
+                <span className="font-semibold text-[#a91d32]">{channelName}</span>
+                <span aria-hidden className="text-[#aaa]">|</span>
+                <time dateTime={article.publishedAt}>{formatDate(article.publishedAt)}</time>
+              </span>
+            </span>
+          </Link>
+        </li>
+      ))}
+    </ul>
   );
 }
