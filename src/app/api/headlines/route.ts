@@ -1,6 +1,7 @@
 import { type NextRequest } from "next/server";
 
 import type { ArticleView } from "@/lib/content";
+import { withBasePath } from "@/lib/base-path";
 import { SITE } from "@/lib/site";
 import { cachedPublicArticleList, cachedPublicHomepage } from "@/server/homepage/public";
 
@@ -43,7 +44,9 @@ function serializeArticle(article: ArticleView) {
       }
     : null;
 
-  const imagePath = article.hero?.src ?? "";
+  // Path media di data bersifat app-relative ("/media/..."); WordPress membutuhkan path
+  // publik di bawah basePath ("/sumenep/media/..."). withBasePath() idempoten.
+  const imagePath = withBasePath(article.hero?.src ?? "");
   return {
     slug: article.slug,
     title: article.title,
