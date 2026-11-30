@@ -32,7 +32,11 @@ function r2RemotePattern(): NonNullable<NextConfig["images"]>["remotePatterns"] 
   }
 }
 
+const BASE_PATH = "/sumenep";
+
 const nextConfig: NextConfig = {
+  basePath: BASE_PATH,
+  assetPrefix: BASE_PATH,
   reactStrictMode: true,
   poweredByHeader: false,
   env: { SUMENEP_BUILD: process.env.SUMENEP_BUILD || buildLabel() },
