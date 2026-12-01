@@ -10,8 +10,8 @@ import { PARENT_PORTAL_URL } from "./parent-portal";
 /**
  * Editorial header for SUMENEP – Mata Madura (layout of 29 Nov 2026, restored).
  * - Top bar: two-tone "matamadura" wordmark in the top-left corner, linking to the
- *   parent portal https://matamaduranews.com/ (a plain <a>: it leaves this app);
- *   small "Kanal Sumenep" label on the right.
+ *   parent portal https://matamaduranews.com/ (a plain <a>: it leaves this app).
+ *   No channel label there: the centred SUMENEP masthead is the channel identity.
  * - Main row: search (left), centred "SUMENEP" masthead = channel home (center),
  *   hamburger menu (right).
  * - Off-white background (#F5F2ED). Fonts come from the editorial typography
@@ -24,7 +24,7 @@ export function SiteHeader({ sections }: { sections: Section[] }) {
     <header className="sticky top-0 z-40 border-b border-[#DEDAD4] bg-[#F5F2ED]">
       {/* Top bar: parent portal wordmark, top-left corner */}
       <div data-header-topbar="" className="border-b border-[#DEDAD4]/80 bg-[#ECE8E0]">
-        <div className="container-site flex min-h-9 items-center justify-between gap-3">
+        <div className="container-site flex min-h-9 items-center">
           <a
             href={PARENT_PORTAL_URL}
             title="Ke beranda utama Mata Madura (matamaduranews.com)"
@@ -45,10 +45,6 @@ export function SiteHeader({ sections }: { sections: Section[] }) {
               &larr;
             </span>
           </a>
-
-          <span className="font-sans text-[0.6875rem] font-medium tracking-[0.08em] text-[#66615B] uppercase sm:text-xs">
-            Kanal Sumenep
-          </span>
         </div>
       </div>
 
