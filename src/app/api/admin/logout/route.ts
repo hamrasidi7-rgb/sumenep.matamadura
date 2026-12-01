@@ -2,7 +2,14 @@ import { NextResponse } from "next/server";
 
 import { logActivity } from "@/server/activity-log";
 import { requireAdminApi } from "@/server/auth/api";
-import { LEGACY_PRODUCTION_NAME, legacyCookieExpiry, sessionCookieName, sessionCookieOptions } from "@/server/auth/cookie";
+import {
+  LEGACY_PRODUCTION_NAME,
+  legacyCookieExpiry,
+  logoutMarkerName,
+  logoutMarkerOptions,
+  sessionCookieName,
+  sessionCookieOptions,
+} from "@/server/auth/cookie";
 import { revokeSession } from "@/server/auth/sessions";
 import { getDb } from "@/server/db";
 
@@ -27,6 +34,7 @@ export async function POST(request: Request) {
   });
   const response = NextResponse.json({ ok: true }, { headers: { "Cache-Control": "no-store" } });
   response.cookies.set(sessionCookieName(), "", sessionCookieOptions(0));
+  response.cookies.set(logoutMarkerName(), "1", logoutMarkerOptions());
   const legacy = legacyCookieExpiry();
   if (legacy) response.cookies.set(LEGACY_PRODUCTION_NAME, "", legacy);
   return response;

@@ -2,7 +2,15 @@ import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
 import { getClientIp, UNKNOWN_IP } from "@/server/auth/client-ip";
-import { LEGACY_PRODUCTION_NAME, legacyCookieExpiry, SESSION_TOKEN_PATTERN, sessionCookieName, sessionCookieOptions } from "@/server/auth/cookie";
+import {
+  LEGACY_PRODUCTION_NAME,
+  legacyCookieExpiry,
+  logoutMarkerName,
+  logoutMarkerOptions,
+  SESSION_TOKEN_PATTERN,
+  sessionCookieName,
+  sessionCookieOptions,
+} from "@/server/auth/cookie";
 import { BusyError, enterIp, Semaphore } from "@/server/auth/limiter";
 import { checkSameOrigin } from "@/server/auth/origin";
 import { safeNextPath } from "@/server/auth/redirect";
@@ -36,6 +44,16 @@ describe("session cookie", () => {
       assert.deepEqual(legacyCookieExpiry(), { httpOnly: true, secure: true, sameSite: "lax", path: "/", maxAge: 0 });
     });
     withNodeEnv("development", () => assert.equal(legacyCookieExpiry(), null));
+  });
+
+  test("logout marker: __Secure-, same scope as the session cookie, lives as long as one could", () => {
+    withNodeEnv("production", () => {
+      assert.equal(logoutMarkerName(), "__Secure-sumenep_admin_out");
+      assert.notEqual(logoutMarkerName(), sessionCookieName());
+      assert.deepEqual(logoutMarkerOptions(), sessionCookieOptions());
+      assert.equal(logoutMarkerOptions(0).maxAge, 0);
+    });
+    withNodeEnv("development", () => assert.equal(logoutMarkerName(), "sumenep_admin_out_dev"));
   });
 
   test("development: plain name without Secure, so http://localhost works", () => {

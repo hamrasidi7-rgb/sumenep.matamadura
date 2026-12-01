@@ -7,7 +7,14 @@ import { cache } from "react";
 import { getDb } from "@/server/db";
 
 import { getClientIp } from "./client-ip";
-import { LEGACY_PRODUCTION_NAME, legacyCookieExpiry, sessionCookieName, sessionCookieOptions } from "./cookie";
+import {
+  LEGACY_PRODUCTION_NAME,
+  legacyCookieExpiry,
+  logoutMarkerName,
+  logoutMarkerOptions,
+  sessionCookieName,
+  sessionCookieOptions,
+} from "./cookie";
 import { checkSameOrigin } from "./origin";
 import { findValidSession, type ValidSession } from "./sessions";
 
@@ -60,6 +67,7 @@ export async function readSessionToken(): Promise<string | undefined> {
 export async function setSessionCookie(token: string): Promise<void> {
   const jar = await cookies();
   jar.set(sessionCookieName(), token, sessionCookieOptions());
+  jar.set(logoutMarkerName(), "", logoutMarkerOptions(0)); // logged in again: end the logout marker
   expireLegacyCookie(jar);
 }
 
@@ -67,6 +75,9 @@ export async function clearSessionCookie(): Promise<void> {
   // Same attributes as when it was set (__Secure- cookie must be Secure + Path=/sumenep).
   const jar = await cookies();
   jar.set(sessionCookieName(), "", sessionCookieOptions(0));
+  // A read that was still in flight may write the session cookie back; the marker makes the
+  // proxy ignore and delete it (src/server/auth/cookie.ts).
+  jar.set(logoutMarkerName(), "1", logoutMarkerOptions());
   expireLegacyCookie(jar);
 }
 

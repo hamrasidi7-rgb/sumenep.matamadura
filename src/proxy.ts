@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 
-import { SESSION_TOKEN_PATTERN, sessionCookieName, sessionCookieOptions } from "@/server/auth/cookie";
+import { logoutMarkerName, SESSION_TOKEN_PATTERN, sessionCookieName, sessionCookieOptions } from "@/server/auth/cookie";
 import { checkSameOrigin } from "@/server/auth/origin";
 
 // First line of defence for the CMS (/admin, /api/admin, /pratinjau). It is deliberately
@@ -12,6 +12,8 @@ import { checkSameOrigin } from "@/server/auth/origin";
 //   3. admin responses: strict CSP with a per-request nonce, noindex, no-store,
 //      no framing
 //   4. the cookie's lifetime slides with activity (the database decides validity)
+//   5. after logout (logout marker) a session cookie written back by a late response
+//      is ignored and deleted
 //
 // The public site is outside the matcher and is not touched.
 
@@ -64,18 +66,27 @@ export function proxy(request: NextRequest) {
   if (!safe && !checkSameOrigin(request.headers).ok) return deny(isApi, 403, "forbidden_origin");
 
   const cookieName = sessionCookieName();
-  const token = request.cookies.get(cookieName)?.value;
+  const rawToken = request.cookies.get(cookieName)?.value;
+  // This browser logged out (src/server/auth/cookie.ts, logout marker): a session cookie that
+  // a late response wrote back is ignored, and deleted on GET/HEAD responses. Never on a POST:
+  // the login Server Action sets the new cookie in that same response.
+  const loggedOut = request.cookies.has(logoutMarkerName());
+  const token = loggedOut ? undefined : rawToken;
   const hasSessionCookie = typeof token === "string" && SESSION_TOKEN_PATTERN.test(token);
+  const finish = (response: NextResponse): NextResponse => {
+    if (loggedOut && rawToken !== undefined && safe) response.cookies.set(cookieName, "", sessionCookieOptions(0));
+    return response;
+  };
 
   if (!hasSessionCookie && !isLogin) {
-    if (isApi || !safe) return deny(isApi, 401, "unauthorized");
+    if (isApi || !safe) return finish(deny(isApi, 401, "unauthorized"));
     // Clone nextUrl so Next.js preserves basePath ("/sumenep") instead of
     // redirecting to the WordPress root domain ("/admin/login").
     const login = request.nextUrl.clone();
     login.pathname = "/admin/login";
     login.search = "";
     if (pathname !== "/admin") login.searchParams.set("next", pathname + search);
-    return NextResponse.redirect(login);
+    return finish(NextResponse.redirect(login));
   }
 
   const nonce = Buffer.from(crypto.randomUUID()).toString("base64");
@@ -90,14 +101,36 @@ export function proxy(request: NextRequest) {
   response.headers.set("X-Robots-Tag", "noindex, nofollow");
   response.headers.set("Referrer-Policy", "same-origin");
   response.headers.set("X-Content-Type-Options", "nosniff");
-  // Only on genuine page/API reads (never POSTs, login page, or router prefetches):
-  // a POST/logout clears the cookie, and background <Link> prefetches are not
-  // activity and must never resurrect a cookie cleared during concurrent logout.
+  // Only on genuine page/API reads (never POSTs or the login page): a POST/logout clears the
+  // cookie. Router prefetches never get here (see config below); the header check is a spare.
   const isPrefetch = request.headers.has("next-router-prefetch") || request.headers.get("purpose") === "prefetch";
   if (hasSessionCookie && safe && !isLogin && !isPrefetch) response.cookies.set(cookieName, token, sessionCookieOptions());
-  return response;
+  return finish(response);
 }
 
+// Router prefetches (<Link> in view) skip the proxy, as the Next.js CSP guide recommends.
+// Next.js 16 strips the next-router-prefetch header BEFORE the proxy runs, so the proxy
+// cannot recognise a prefetch itself, and every prefetch used to slide the session cookie
+// again; one still in flight at logout wrote the cookie back. The matcher still sees the
+// header. Prefetches are not activity, and every admin page checks the session in the
+// database itself (requireAdmin), so nothing is unprotected.
+// Literal values only: Next.js reads this object statically at build time.
 export const config = {
-  matcher: ["/admin/:path*", "/api/admin/:path*", "/pratinjau/:path*"],
+  matcher: [
+    {
+      source: "/admin/:path*",
+      missing: [
+        { type: "header", key: "next-router-prefetch" },
+        { type: "header", key: "purpose", value: "prefetch" },
+      ],
+    },
+    "/api/admin/:path*",
+    {
+      source: "/pratinjau/:path*",
+      missing: [
+        { type: "header", key: "next-router-prefetch" },
+        { type: "header", key: "purpose", value: "prefetch" },
+      ],
+    },
+  ],
 };
