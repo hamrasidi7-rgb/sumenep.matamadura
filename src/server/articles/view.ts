@@ -2,6 +2,7 @@ import type { Prisma, PrismaClient } from "@prisma/client";
 
 import type { ArticleTemplate, MediaAsset, Section } from "@/content/types";
 import { docMediaIds, type DocNode } from "@/lib/article-doc";
+import { withBasePath } from "@/lib/base-path";
 import type { ArticleView } from "@/lib/content";
 import { mediaByIds, toMediaAsset, toMediaDto } from "@/server/media/service";
 
@@ -25,7 +26,7 @@ type FullArticle = Prisma.ArticleGetPayload<{ include: typeof include }>;
 
 /** Shown in previews when no hero image has been chosen yet (public articles always have one). */
 const PLACEHOLDER_HERO: MediaAsset = {
-  src: "/og-default.png",
+  src: withBasePath("/og-default.png"),
   width: 1200,
   height: 630,
   alt: "Gambar utama belum dipilih",

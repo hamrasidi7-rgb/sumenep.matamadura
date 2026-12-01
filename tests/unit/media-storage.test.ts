@@ -169,8 +169,9 @@ describe("S3Storage (Cloudflare R2 adapter)", () => {
 });
 
 describe("public R2 custom domain URL", () => {
-  test("uses /media/<key> when R2_PUBLIC_URL is unset and normalized URL when set", () => {
-    assert.equal(buildMediaUrl("2026/11/0123456789abcdef.webp", {}), "/media/2026/11/0123456789abcdef.webp");
+  test("uses /sumenep/media/<key> when R2_PUBLIC_URL is unset and normalized URL when set", () => {
+    // basePath included: the URL also works in native <img>, lightbox and the WordPress headline block
+    assert.equal(buildMediaUrl("2026/11/0123456789abcdef.webp", {}), "/sumenep/media/2026/11/0123456789abcdef.webp");
     assert.equal(
       buildMediaUrl("2026/11/0123456789abcdef.webp", { R2_PUBLIC_URL: "https://media.sumenep.matamaduranews.com/" }),
       "https://media.sumenep.matamaduranews.com/2026/11/0123456789abcdef.webp",

@@ -12,6 +12,8 @@ import {
   type PutObjectCommandInput,
 } from "@aws-sdk/client-s3";
 
+import { withBasePath } from "@/lib/base-path";
+
 // Penyimpanan berkas media CMS:
 //   - Default (development, pengujian, dan production di Hostinger): LocalStorage,
 //     berkas di disk pada MEDIA_ROOT.
@@ -79,7 +81,7 @@ export function buildMediaUrl(key: string, env: Record<string, string | undefine
     throw new Error(`Kunci media tidak aman untuk URL: ${key}`);
   }
   const publicBase = normalizePublicMediaBase(env.R2_PUBLIC_URL);
-  return publicBase ? `${publicBase}/${cleanKey}` : `/media/${cleanKey}`;
+  return publicBase ? `${publicBase}/${cleanKey}` : withBasePath(`/media/${cleanKey}`);
 }
 
 export function parseS3Config(env: Record<string, string | undefined> = process.env): S3StorageConfig {

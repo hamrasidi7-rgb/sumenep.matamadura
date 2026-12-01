@@ -2,6 +2,7 @@ import type { PrismaClient } from "@prisma/client";
 
 import type { ArticleTemplate, Author, MediaAsset, Section } from "@/content/types";
 import { resolvePublicAuthor } from "@/lib/author";
+import { withBasePath } from "@/lib/base-path";
 import type { ArticleView } from "@/lib/content";
 import { publicWhere } from "@/server/articles/status";
 import { toTags } from "@/server/articles/tags";
@@ -18,7 +19,7 @@ const AVATAR_SELECT = {
 } as const;
 
 const DEFAULT_ARCHIVE_HERO: MediaAsset = {
-  src: "/demo/senja-perahu.webp",
+  src: withBasePath("/demo/senja-perahu.webp"),
   width: 1200,
   height: 750,
   alt: "Ilustrasi SUMENEP – Mata Madura",
