@@ -55,7 +55,13 @@ export async function publishArticleAction(articleId: string, expectedVersion: n
   if (!id.safeParse(articleId).success || !version.safeParse(expectedVersion).success) return invalid;
   if (publishAt !== null && typeof publishAt !== "string") return invalid;
   // An ISO instant (UTC) from the editor: past = backdate, future = schedule; the service checks the range.
-  const when = publishAt ? new Date(publishAt) : null;
+  // An empty or unparseable string is refused here instead of silently meaning "publish now".
+  let when: Date | null = null;
+  if (publishAt !== null) {
+    if (!publishAt.trim()) return invalid;
+    when = new Date(publishAt);
+    if (Number.isNaN(when.getTime())) return invalid;
+  }
   const result = await publishArticle(getDb(), articleId, expectedVersion, fields, when, who);
   if (result.ok) refreshPublicArticles();
   return result;
