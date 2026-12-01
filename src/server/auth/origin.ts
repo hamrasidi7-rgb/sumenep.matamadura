@@ -4,10 +4,10 @@
 // Rules for every non-GET request:
 //   - an Origin header is required (Next.js itself lets requests without one through);
 //   - its host must be this site's host (x-forwarded-host, else host) or listed in
-//     ADMIN_ALLOWED_HOSTS (comma-separated, e.g. "sumenep.matamaduranews.com");
-//   - Sec-Fetch-Site, when the browser sends it, must be "same-origin". This also
-//     refuses requests from the parent site matamaduranews.com: it is
-//     "same-site", so a SameSite=Lax cookie alone would not stop it.
+//     ADMIN_ALLOWED_HOSTS (comma-separated, e.g. "matamaduranews.com");
+//   - Sec-Fetch-Site, when the browser sends it, must be "same-origin". This
+//     refuses requests from other subdomains and external sites ("same-site" /
+//     "cross-site"), where a SameSite=Lax cookie alone would not stop them.
 
 export type OriginCheck = { ok: true } | { ok: false; reason: "missing-origin" | "bad-origin" | "cross-origin" | "cross-site-fetch" };
 

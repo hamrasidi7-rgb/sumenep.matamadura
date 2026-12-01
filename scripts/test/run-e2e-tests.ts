@@ -121,7 +121,7 @@ async function main(): Promise<number> {
   const directUrl = withDb(base.DIRECT_URL!);
   // Hostinger mode: the website uses the database's only user.
   const databaseUrl = singleUser ? directUrl : withDb(base.DATABASE_URL!);
-  const baseUrl = `http://localhost:${port}`;
+  const baseUrl = `http://localhost:${port}/sumenep`;
   // Fresh test-only password for this run (also read by the tests through the environment).
   process.env.E2E_ADMIN_PASSWORD = generateTestPassword("admin");
 

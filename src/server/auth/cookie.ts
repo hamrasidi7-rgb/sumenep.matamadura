@@ -1,15 +1,25 @@
 // Session cookie settings. Shared by src/proxy.ts and the server code, so it
 // imports nothing from Node or Next.
 //
-// Production: __Host-sumenep_admin — the __Host- prefix makes the browser
-// refuse the cookie unless it is Secure, has Path=/ and no Domain, so another
-// subdomain of matamaduranews.com can never set or overwrite it.
-// Development (http://localhost or a LAN address): a plain name without Secure.
+// Production: __Secure-sumenep_admin with Path=/sumenep and no Domain (host-only).
+// Because the app runs under matamaduranews.com/sumenep alongside WordPress at /,
+// scoping Path to /sumenep guarantees the CMS admin cookie is never sent to
+// WordPress routes, while __Secure- still enforces HTTPS and omitting Domain
+// prevents subdomains from sharing it. (RFC 6265bis forbids Path != "/" on __Host-.)
+// Development (http://localhost or a LAN address): a plain name without Secure,
+// still scoped to Path=/sumenep.
+
+import { BASE_PATH } from "@/lib/base-path";
 
 import { SESSION_TTL_MS } from "./config";
 
-const PRODUCTION_NAME = "__Host-sumenep_admin";
+const PRODUCTION_NAME = "__Secure-sumenep_admin";
 const DEVELOPMENT_NAME = "sumenep_admin_dev";
+/**
+ * Cookie name used in production until the 30 Nov 2026 release (Path=/, so it was also
+ * sent to WordPress). Never read; login and logout expire it so it does not linger.
+ */
+export const LEGACY_PRODUCTION_NAME = "__Host-sumenep_admin";
 
 /** 32 random bytes, base64url → exactly 43 characters. Anything else is not a session token. */
 export const SESSION_TOKEN_PATTERN = /^[A-Za-z0-9_-]{43}$/;
@@ -24,11 +34,16 @@ export interface SessionCookieOptions {
   httpOnly: true;
   secure: boolean;
   sameSite: "lax";
-  path: "/";
+  path: typeof BASE_PATH;
   maxAge: number;
 }
 
 /** maxAge follows the 8-hour idle limit; the database stays the authority. */
 export function sessionCookieOptions(maxAgeSeconds = Math.floor(SESSION_TTL_MS / 1000)): SessionCookieOptions {
-  return { httpOnly: true, secure: isProduction(), sameSite: "lax", path: "/", maxAge: maxAgeSeconds };
+  return { httpOnly: true, secure: isProduction(), sameSite: "lax", path: BASE_PATH, maxAge: maxAgeSeconds };
+}
+
+/** Attributes that expire the legacy __Host- cookie (it must be matched with Secure and Path=/). */
+export function legacyCookieExpiry(): { httpOnly: true; secure: true; sameSite: "lax"; path: "/"; maxAge: 0 } | null {
+  return isProduction() ? { httpOnly: true, secure: true, sameSite: "lax", path: "/", maxAge: 0 } : null;
 }

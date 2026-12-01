@@ -2,8 +2,8 @@
 // lintas-origin yang selalu ditolak sebelum menyentuh database). Tidak login,
 // tidak menulis data, tidak mencetak secret. Aman dijalankan ke production.
 //
-//   npm run prod:smoke                                   https://sumenep.matamaduranews.com
-//   npm run prod:smoke -- --base http://localhost:3301   server lokal
+//   npm run prod:smoke                                           https://matamaduranews.com/sumenep
+//   npm run prod:smoke -- --base http://localhost:3301/sumenep   server lokal
 //
 // Selain halaman publik dan pengamanan admin, skrip ini menjawab dua pertanyaan
 // tanpa kredensial apa pun:
@@ -15,7 +15,7 @@
 import { randomBytes } from "node:crypto";
 import { parseArgs } from "node:util";
 
-const PRODUCTION = "https://sumenep.matamaduranews.com";
+const PRODUCTION = "https://matamaduranews.com/sumenep";
 const PARENT = "https://matamaduranews.com/";
 
 const { values } = parseArgs({ options: { base: { type: "string", default: PRODUCTION } } });
@@ -65,7 +65,7 @@ await check("Halaman login", async () => {
 await check("Dashboard terlindungi", async () => {
   const r = await hit("/admin");
   const location = r.headers.get("location") ?? "";
-  add([302, 303, 307, 308].includes(r.status) && location.includes("/admin/login"), "Dashboard terlindungi", `${r.status} → ${location || "(tanpa redirect)"}`);
+  add([302, 303, 307, 308].includes(r.status) && location.includes("/sumenep/admin/login"), "Dashboard terlindungi", `${r.status} → ${location || "(tanpa redirect)"}`);
 });
 
 await check("API tanpa sesi", async () => {
@@ -76,7 +76,7 @@ await check("API tanpa sesi", async () => {
 await check("Database", async () => {
   // Format valid, tidak pernah ada di database. Dua nama cookie: next start / next dev.
   const token = randomBytes(32).toString("base64url");
-  const r = await hit("/api/admin/me", { headers: { cookie: `__Host-sumenep_admin=${token}; sumenep_admin_dev=${token}` } });
+  const r = await hit("/api/admin/me", { headers: { cookie: `__Secure-sumenep_admin=${token}; sumenep_admin_dev=${token}` } });
   const detail = r.status === 401 ? "terhubung (sesi acak dicari di database → 401)"
     : r.status === 500 ? "BELUM terhubung (500): DATABASE_URL belum diisi, salah, atau MariaDB tidak terjangkau"
     : `status tak terduga ${r.status}`;
@@ -104,7 +104,7 @@ await check("Tolak lintas-origin", async () => {
   // Ditolak oleh pemeriksaan Origin sebelum sesi atau database disentuh.
   const r = await hit("/api/admin/logout", {
     method: "POST",
-    headers: { origin: "https://matamaduranews.com", "sec-fetch-site": "cross-site" },
+    headers: { origin: "https://evil.example", "sec-fetch-site": "cross-site" },
   });
   add(r.status === 403, "Tolak lintas-origin", `${r.status} (seharusnya 403)`);
 });

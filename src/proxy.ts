@@ -69,7 +69,11 @@ export function proxy(request: NextRequest) {
 
   if (!hasSessionCookie && !isLogin) {
     if (isApi || !safe) return deny(isApi, 401, "unauthorized");
-    const login = new URL("/admin/login", request.url);
+    // Clone nextUrl so Next.js preserves basePath ("/sumenep") instead of
+    // redirecting to the WordPress root domain ("/admin/login").
+    const login = request.nextUrl.clone();
+    login.pathname = "/admin/login";
+    login.search = "";
     if (pathname !== "/admin") login.searchParams.set("next", pathname + search);
     return NextResponse.redirect(login);
   }

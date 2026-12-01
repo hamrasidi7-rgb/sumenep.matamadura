@@ -7,7 +7,7 @@ import { cache } from "react";
 import { getDb } from "@/server/db";
 
 import { getClientIp } from "./client-ip";
-import { sessionCookieName, sessionCookieOptions } from "./cookie";
+import { LEGACY_PRODUCTION_NAME, legacyCookieExpiry, sessionCookieName, sessionCookieOptions } from "./cookie";
 import { checkSameOrigin } from "./origin";
 import { findValidSession, type ValidSession } from "./sessions";
 
@@ -58,10 +58,19 @@ export async function readSessionToken(): Promise<string | undefined> {
 }
 
 export async function setSessionCookie(token: string): Promise<void> {
-  (await cookies()).set(sessionCookieName(), token, sessionCookieOptions());
+  const jar = await cookies();
+  jar.set(sessionCookieName(), token, sessionCookieOptions());
+  expireLegacyCookie(jar);
 }
 
 export async function clearSessionCookie(): Promise<void> {
-  // Same attributes as when it was set (a __Host- cookie must be Secure + Path=/).
-  (await cookies()).set(sessionCookieName(), "", sessionCookieOptions(0));
+  // Same attributes as when it was set (__Secure- cookie must be Secure + Path=/sumenep).
+  const jar = await cookies();
+  jar.set(sessionCookieName(), "", sessionCookieOptions(0));
+  expireLegacyCookie(jar);
+}
+
+function expireLegacyCookie(jar: Awaited<ReturnType<typeof cookies>>): void {
+  const expiry = legacyCookieExpiry();
+  if (expiry) jar.set(LEGACY_PRODUCTION_NAME, "", expiry);
 }

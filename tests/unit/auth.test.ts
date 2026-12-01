@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
 import { getClientIp, UNKNOWN_IP } from "@/server/auth/client-ip";
-import { SESSION_TOKEN_PATTERN, sessionCookieName, sessionCookieOptions } from "@/server/auth/cookie";
+import { LEGACY_PRODUCTION_NAME, legacyCookieExpiry, SESSION_TOKEN_PATTERN, sessionCookieName, sessionCookieOptions } from "@/server/auth/cookie";
 import { BusyError, enterIp, Semaphore } from "@/server/auth/limiter";
 import { checkSameOrigin } from "@/server/auth/origin";
 import { safeNextPath } from "@/server/auth/redirect";
@@ -22,11 +22,20 @@ function withNodeEnv<T>(value: string, run: () => T): T {
 }
 
 describe("session cookie", () => {
-  test("production: __Host- prefix, httpOnly, Secure, SameSite=Lax, Path=/, 8 hours", () => {
+  test("production: __Secure- prefix, httpOnly, Secure, SameSite=Lax, Path=/sumenep (never sent to WordPress), 8 hours", () => {
     withNodeEnv("production", () => {
-      assert.equal(sessionCookieName(), "__Host-sumenep_admin");
-      assert.deepEqual(sessionCookieOptions(), { httpOnly: true, secure: true, sameSite: "lax", path: "/", maxAge: 8 * 3600 });
+      assert.equal(sessionCookieName(), "__Secure-sumenep_admin");
+      assert.deepEqual(sessionCookieOptions(), { httpOnly: true, secure: true, sameSite: "lax", path: "/sumenep", maxAge: 8 * 3600 });
     });
+  });
+
+  test("production: the legacy __Host- cookie (Path=/, also sent to WordPress) is expired, never read", () => {
+    withNodeEnv("production", () => {
+      assert.equal(LEGACY_PRODUCTION_NAME, "__Host-sumenep_admin");
+      assert.notEqual(sessionCookieName(), LEGACY_PRODUCTION_NAME);
+      assert.deepEqual(legacyCookieExpiry(), { httpOnly: true, secure: true, sameSite: "lax", path: "/", maxAge: 0 });
+    });
+    withNodeEnv("development", () => assert.equal(legacyCookieExpiry(), null));
   });
 
   test("development: plain name without Secure, so http://localhost works", () => {
@@ -116,7 +125,11 @@ describe("redirect after login", () => {
   test("only CMS paths are accepted (no open redirect)", () => {
     assert.equal(safeNextPath("/admin/akun"), "/admin/akun");
     assert.equal(safeNextPath("/admin?tab=sesi"), "/admin?tab=sesi");
-    for (const bad of ["//evil.example", "https://evil.example/admin", "/admin//evil.example", "/admin/../x", "/administrator", "/admin\\evil", "/admin/login", "/", 42, undefined]) {
+    // a basePath-prefixed path (e.g. from the browser address bar) is made app-relative,
+    // so redirect() adds "/sumenep" exactly once
+    assert.equal(safeNextPath("/sumenep/admin/akun"), "/admin/akun");
+    assert.equal(safeNextPath("/sumenep/admin?tab=sesi"), "/admin?tab=sesi");
+    for (const bad of ["//evil.example", "https://evil.example/admin", "/admin//evil.example", "/admin/../x", "/administrator", "/admin\\evil", "/admin/login", "/sumenep/admin/login", "/sumenep", "/sumenep//evil.example", "/", 42, undefined]) {
       assert.equal(safeNextPath(bad), "/admin", String(bad));
     }
   });

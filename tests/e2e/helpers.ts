@@ -16,7 +16,7 @@ import { E2E_ADMIN } from "./admin";
 export const BASE = process.env.E2E_BASE_URL ?? "";
 if (!BASE) throw new Error("E2E_BASE_URL missing — run through npm run test:e2e");
 export const ORIGIN = new URL(BASE).origin;
-export const COOKIE = "__Host-sumenep_admin";
+export const COOKIE = "__Secure-sumenep_admin";
 
 function requireTestUrl(name: "DATABASE_URL" | "DIRECT_URL"): string {
   const value = process.env[name] ?? "";
@@ -52,7 +52,8 @@ export async function http(
   const headers = new Headers(init.headers);
   if (init.session) headers.set("cookie", `${COOKIE}=${init.session}`);
   if (init.cookieHeader) headers.set("cookie", init.cookieHeader);
-  return fetch(new URL(pathname, BASE), { ...init, headers, redirect: "manual" });
+  // BASE ends in the basePath ("/sumenep"); new URL(pathname, BASE) would drop it.
+  return fetch(`${BASE}${pathname}`, { ...init, headers, redirect: "manual" });
 }
 
 /** Value of the session cookie a response sets (null = not set, "" = cleared). */

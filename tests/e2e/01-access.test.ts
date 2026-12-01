@@ -11,12 +11,13 @@ describe("without login", () => {
   test("CMS pages redirect to the login page (with the address to return to)", async () => {
     const dashboard = await http("/admin");
     assert.equal(dashboard.status, 307);
-    assert.equal(new URL(dashboard.headers.get("location")!, "http://x").pathname, "/admin/login");
+    // the redirect stays inside basePath, never the WordPress root /admin/login
+    assert.equal(new URL(dashboard.headers.get("location")!, "http://x").pathname, "/sumenep/admin/login");
 
     const account = await http("/admin/akun?tab=sesi");
     assert.equal(account.status, 307);
     const target = new URL(account.headers.get("location")!, "http://x");
-    assert.equal(target.pathname, "/admin/login");
+    assert.equal(target.pathname, "/sumenep/admin/login");
     assert.equal(target.searchParams.get("next"), "/admin/akun?tab=sesi");
 
     assert.equal((await http("/admin/tidak-ada")).status, 307);
@@ -60,7 +61,7 @@ describe("cookie manipulation", () => {
       assert.equal(page.status, 307, `page with ${value.slice(0, 12)}…`);
       assert.match(page.headers.get("location") ?? "", /\/admin\/login/);
     }
-    // a cookie under another name (e.g. without the __Host- prefix) is ignored
+    // a cookie under another name (e.g. without the __Secure- prefix) is ignored
     assert.equal((await http("/api/admin/me", { cookieHeader: `sumenep_admin_dev=${genuine}` })).status, 401);
     assert.equal((await http("/api/admin/me", { session: genuine })).status, 200, "the genuine cookie still works");
   });
@@ -91,7 +92,7 @@ describe("with a valid session", () => {
     const session = await mintSession();
     const login = await http("/admin/login", { session });
     assert.equal(login.status, 307);
-    assert.equal(new URL(login.headers.get("location")!, "http://x").pathname, "/admin");
+    assert.equal(new URL(login.headers.get("location")!, "http://x").pathname, "/sumenep/admin");
     assert.equal((await http("/admin", { session })).status, 200);
   });
 

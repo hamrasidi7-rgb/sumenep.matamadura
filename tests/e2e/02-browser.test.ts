@@ -59,7 +59,7 @@ describe("login form", () => {
     await context.close();
   });
 
-  test("right password: dashboard, and a __Host- cookie that is httpOnly, Secure, SameSite=Lax, Path=/", async () => {
+  test("right password: dashboard, and a __Secure- cookie that is httpOnly, Secure, SameSite=Lax, Path=/sumenep", async () => {
     const context = await newContext(browser, { width: 1440, height: 900 });
     const page = await context.newPage();
     await page.goto(`${BASE}/admin/login`);
@@ -72,7 +72,7 @@ describe("login form", () => {
     assert.equal(cookie.httpOnly, true);
     assert.equal(cookie.secure, true);
     assert.equal(cookie.sameSite, "Lax");
-    assert.equal(cookie.path, "/");
+    assert.equal(cookie.path, "/sumenep");
     assert.ok(cookie.expires > Date.now() / 1000 + 7.9 * 3600, "about 8 hours");
     assert.equal(await page.evaluate(() => document.cookie.includes("sumenep_admin")), false, "invisible to JavaScript");
     await screenshot(page, "dashboard-1440");
