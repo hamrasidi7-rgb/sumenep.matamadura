@@ -35,14 +35,28 @@ export function buildRobotsConfig(isProduction: boolean, siteUrl: string): Metad
   if (!isProduction) {
     return { rules: { userAgent: "*", disallow: "/" } };
   }
+  let pathPrefix = "";
+  let host = cleanUrl;
+  try {
+    const parsed = new URL(cleanUrl);
+    pathPrefix = parsed.pathname.replace(/\/+$/, "");
+    host = parsed.origin;
+  } catch {
+    // fallback to cleanUrl
+  }
   return {
     rules: {
       userAgent: "*",
-      allow: "/",
-      disallow: ["/admin/", "/api/", "/pratinjau/", "/cari"],
+      allow: pathPrefix ? `${pathPrefix}/` : "/",
+      disallow: [
+        `${pathPrefix}/admin/`,
+        `${pathPrefix}/api/`,
+        `${pathPrefix}/pratinjau/`,
+        `${pathPrefix}/cari`,
+      ],
     },
     sitemap: `${cleanUrl}/sitemap.xml`,
-    host: cleanUrl,
+    host,
   };
 }
 
@@ -78,7 +92,7 @@ export function buildSitemapEntries(input: {
 
   const entries: MetadataRoute.Sitemap = [
     {
-      url: url("/"),
+      url: base,
       ...(latestArticleDate ? { lastModified: latestArticleDate } : {}),
       changeFrequency: "hourly",
       priority: 1,

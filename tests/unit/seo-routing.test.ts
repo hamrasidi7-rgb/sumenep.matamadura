@@ -52,6 +52,18 @@ describe("SEO routing & indexing guard (robots + sitemap)", () => {
     });
   });
 
+  test("buildRobotsConfig under the /sumenep subfolder prefixes every rule and keeps the origin as host", () => {
+    assert.deepEqual(buildRobotsConfig(true, "https://matamaduranews.com/sumenep/"), {
+      rules: {
+        userAgent: "*",
+        allow: "/sumenep/",
+        disallow: ["/sumenep/admin/", "/sumenep/api/", "/sumenep/pratinjau/", "/sumenep/cari"],
+      },
+      sitemap: "https://matamaduranews.com/sumenep/sitemap.xml",
+      host: "https://matamaduranews.com",
+    });
+  });
+
   test("buildSitemapEntries deduplicates slugs, excludes private routes, and propagates latest article timestamp", () => {
     const older = new Date("2026-11-20T08:00:00Z");
     const newer = new Date("2026-11-25T05:30:00Z");
@@ -72,7 +84,8 @@ describe("SEO routing & indexing guard (robots + sitemap)", () => {
     assert.equal(new Set(urls).size, urls.length, "sitemap URLs must be unique");
 
     for (const expected of [
-      "https://sumenep.matamaduranews.com/",
+      // homepage without trailing slash, the same as its canonical
+      "https://sumenep.matamaduranews.com",
       "https://sumenep.matamaduranews.com/terbaru",
       "https://sumenep.matamaduranews.com/pilihan",
       "https://sumenep.matamaduranews.com/tentang-kami",
@@ -93,7 +106,7 @@ describe("SEO routing & indexing guard (robots + sitemap)", () => {
       assert.ok(!urls.some((u) => u.includes(forbidden)), `private route leaked into sitemap: ${forbidden}`);
     }
 
-    const home = entries.find((e) => e.url === "https://sumenep.matamaduranews.com/");
+    const home = entries.find((e) => e.url === "https://sumenep.matamaduranews.com");
     const latest = entries.find((e) => e.url === "https://sumenep.matamaduranews.com/terbaru");
     const firstArticle = entries.find((e) => e.url === "https://sumenep.matamaduranews.com/artikel/artikel-pertama");
     assert.deepEqual(home?.lastModified, newer);
