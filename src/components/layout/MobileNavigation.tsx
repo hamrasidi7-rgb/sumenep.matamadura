@@ -1,12 +1,14 @@
 "use client";
 
-import { Menu, Search, X } from "lucide-react";
+import { ArrowLeft, Menu, Search, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
 
 import type { Section } from "@/content/types";
 import { sectionHref } from "@/content/sections";
+
+import { PARENT_PORTAL_URL } from "./parent-portal";
 
 /**
  * Hamburger drawer (right side) used at every breakpoint. Built on the native
@@ -86,7 +88,14 @@ export function MobileNavigation({ sections }: { sections: Section[] }) {
             <ul>{rubrik.map((s) => item(sectionHref(s), s.name))}</ul>
           </nav>
 
-          <div className="border-t border-line bg-warm px-6 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
+          <div className="border-t border-line bg-warm px-6 pt-2 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
+            <a
+              href={PARENT_PORTAL_URL}
+              className="flex min-h-11 items-center gap-3 border-b border-line/70 font-sans text-[0.9375rem] font-semibold text-[#A6192E] transition-opacity hover:opacity-80"
+            >
+              <ArrowLeft aria-hidden className="size-5" strokeWidth={2} />
+              Mata Madura (Portal Utama)
+            </a>
             <Link href="/cari" className="flex min-h-11 items-center gap-3 font-sans text-[0.9375rem] font-medium text-ink hover:text-brand">
               <Search aria-hidden className="size-5" strokeWidth={2} />
               Cari artikel

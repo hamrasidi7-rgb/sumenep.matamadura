@@ -1,12 +1,14 @@
+import { withBasePath } from "@/lib/base-path";
+
 import meta from "./brand-meta.json";
 
 type Variant = keyof typeof meta;
 
 const FILES: Record<Variant, string> = {
-  "sumenep-matamadura-stacked": "/brand/sumenep-matamadura-stacked.svg",
-  "sumenep-matamadura-horizontal": "/brand/sumenep-matamadura-horizontal.svg",
-  "sumenep-matamadura-mono": "/brand/sumenep-matamadura-mono.svg",
-  "sumenep-matamadura-mono-white": "/brand/sumenep-matamadura-mono-white.svg",
+  "sumenep-matamadura-stacked": withBasePath("/brand/sumenep-matamadura-stacked.svg"),
+  "sumenep-matamadura-horizontal": withBasePath("/brand/sumenep-matamadura-horizontal.svg"),
+  "sumenep-matamadura-mono": withBasePath("/brand/sumenep-matamadura-mono.svg"),
+  "sumenep-matamadura-mono-white": withBasePath("/brand/sumenep-matamadura-mono-white.svg"),
 };
 
 /**
