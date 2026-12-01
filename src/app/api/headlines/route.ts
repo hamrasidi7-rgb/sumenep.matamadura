@@ -1,7 +1,13 @@
+// Public JSON feed of the SUMENEP headlines for the parent WordPress homepage
+// (theme wpmedia-child/inc/sumenep-headline.php calls
+// http://127.0.0.1:3200/sumenep/api/headlines?limit=4 and caches it 90 s, stale 1 h).
+// The response shape is a contract with that theme: items[].title, url, standfirst,
+// author, publishedAt, section{name,url}, image{url,path,width,height,alt}.
+
 import { type NextRequest } from "next/server";
 
-import type { ArticleView } from "@/lib/content";
 import { withBasePath } from "@/lib/base-path";
+import type { ArticleView } from "@/lib/content";
 import { SITE } from "@/lib/site";
 import { cachedPublicArticleList, cachedPublicHomepage } from "@/server/homepage/public";
 
@@ -34,7 +40,7 @@ function toAbsoluteUrl(pathOrUrl: string): string {
 }
 
 function serializeArticle(article: ArticleView) {
-  const articlePath = `/sumenep/artikel/${article.slug}`;
+  const articlePath = withBasePath(`/artikel/${article.slug}`);
   const section = article.section
     ? {
         name: article.section.name,
@@ -44,8 +50,8 @@ function serializeArticle(article: ArticleView) {
       }
     : null;
 
-  // Path media di data bersifat app-relative ("/media/..."); WordPress membutuhkan path
-  // publik di bawah basePath ("/sumenep/media/..."). withBasePath() idempoten.
+  // Media URLs are app-relative ("/media/…"); the WordPress theme only optimises
+  // "/sumenep/media/…" through /sumenep/_next/image, so the basePath is added here.
   const imagePath = withBasePath(article.hero?.src ?? "");
   return {
     slug: article.slug,
