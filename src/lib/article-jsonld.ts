@@ -12,7 +12,8 @@ export interface JsonLdSite {
   description: string;
 }
 
-const PUBLISHER_LOGO_URL = "https://matamaduranews.com/wp-content/uploads/2026/03/cropped-Logo-Mata-Madura-1.jpg";
+export const PUBLISHER_LOGO_URL = "https://matamaduranews.com/wp-content/uploads/2026/03/cropped-Logo-Mata-Madura-1.jpg";
+const ORGANIZATION_ID = "https://matamaduranews.com/#organization";
 
 export function buildArticleJsonLd(article: ArticleView, site: JsonLdSite) {
   const canonicalPath = article.seo?.canonicalUrl?.trim() || `/artikel/${article.slug}`;
@@ -84,7 +85,7 @@ export function buildArticleJsonLd(article: ArticleView, site: JsonLdSite) {
     },
     publisher: {
       "@type": "NewsMediaOrganization",
-      "@id": "https://matamaduranews.com/#organization",
+      "@id": ORGANIZATION_ID,
       name: "Mata Madura",
       url: "https://matamaduranews.com",
       logo: {
@@ -109,6 +110,31 @@ export function buildArticleJsonLd(article: ArticleView, site: JsonLdSite) {
         "@type": "BreadcrumbList",
         "@id": `${articleUrl}#breadcrumb`,
         itemListElement: breadcrumbs,
+      },
+    ],
+  };
+}
+
+/** Homepage JSON-LD: the Mata Madura organisation and the Sumenep channel page that belongs to it. */
+export function buildHomeJsonLd(page: { url: string; name: string; description: string }) {
+  return {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "NewsMediaOrganization",
+        "@id": ORGANIZATION_ID,
+        name: "Mata Madura",
+        url: "https://matamaduranews.com",
+        logo: { "@type": "ImageObject", url: PUBLISHER_LOGO_URL, width: 217, height: 45 },
+      },
+      {
+        "@type": "CollectionPage",
+        "@id": `${page.url}#webpage`,
+        url: page.url,
+        name: page.name,
+        description: page.description,
+        inLanguage: "id-ID",
+        isPartOf: { "@id": ORGANIZATION_ID },
       },
     ],
   };
