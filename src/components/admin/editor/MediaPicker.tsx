@@ -17,8 +17,8 @@ import type { MediaDto } from "@/server/media/service";
 // photo, site settings). Two tabs:
 //   - "Media Library": thumbnails straight away, click to preview, then
 //     "Gunakan Gambar" (double-click = use immediately).
-//   - "Unggah Foto": drag-and-drop or file button â†’ preview â†’ "Gunakan Gambar".
-// Metadata is optional and collapsed. With the 1200 Ã— 750 crop, the original
+//   - "Unggah Foto": drag-and-drop or file button → preview → "Gunakan Gambar".
+// Metadata is optional and collapsed. With the 1200 × 750 crop, the original
 // is uploaded first (kept in the library) and a cropped copy is created from it.
 
 type Tab = "library" | "upload";
@@ -250,7 +250,7 @@ export function MediaPicker({
                     type="search"
                     value={query}
                     onChange={(e) => setQuery(e.target.value)}
-                    placeholder="Cari nama file atau keteranganâ€¦"
+                    placeholder="Cari nama file atau keterangan…"
                     className="admin-input min-h-10 w-full pl-9 text-sm"
                   />
                 </label>
@@ -275,7 +275,7 @@ export function MediaPicker({
               <div className="mt-4">
                 {loading && items.length === 0 ? (
                   <p className="flex items-center gap-2 text-sm text-muted">
-                    <Loader2 className="size-4 animate-spin" aria-hidden /> Memuat fotoâ€¦
+                    <Loader2 className="size-4 animate-spin" aria-hidden /> Memuat foto…
                   </p>
                 ) : items.length === 0 ? (
                   <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed border-line bg-warm/50 px-6 py-12 text-center">
@@ -288,7 +288,7 @@ export function MediaPicker({
                   </div>
                 ) : (
                   <MediaThumbGrid
-                    items={items.map((m) => ({ ...m, label: m.alt ? undefined : `${m.width} Ã— ${m.height}` }))}
+                    items={items.map((m) => ({ ...m, label: m.alt ? undefined : `${m.width} × ${m.height}` }))}
                     selectedIds={selected}
                     onSelect={toggle}
                     onActivate={multiple ? undefined : (id) => {
@@ -315,7 +315,7 @@ export function MediaPicker({
                     {focus.caption && <p className="text-muted">{focus.caption}</p>}
                     {focus.credit && <p className="text-muted">{focus.credit}</p>}
                     <p className="text-muted tabular-nums">
-                      {focus.width} Ã— {focus.height} px
+                      {focus.width} × {focus.height} px
                     </p>
                   </div>
                   {focusAssessment && focusAssessment.status !== "optimal" && (
@@ -377,7 +377,7 @@ export function MediaPicker({
                       {file.name}
                     </p>
                     <p className="text-muted tabular-nums">
-                      {naturalSize ? `${naturalSize.width} Ã— ${naturalSize.height} px Â· ` : ""}
+                      {naturalSize ? `${naturalSize.width} × ${naturalSize.height} px · ` : ""}
                       {(file.size / 1024 / 1024).toFixed(1)} MB
                     </p>
                   </div>
@@ -425,7 +425,7 @@ export function MediaPicker({
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={focus.src} alt="" className="size-10 shrink-0 rounded bg-warm object-cover" />
               <span className="truncate text-xs text-muted tabular-nums">
-                {focus.width} Ã— {focus.height} px
+                {focus.width} × {focus.height} px
               </span>
             </div>
           )}
@@ -436,7 +436,7 @@ export function MediaPicker({
             {tab === "upload" && !multiple ? (
               <button type="button" onClick={() => void submitUpload()} disabled={uploading || !file} className="admin-button">
                 {uploading && <Loader2 className="size-4 animate-spin" aria-hidden />}
-                {uploading ? "Mengunggahâ€¦" : "Gunakan Gambar"}
+                {uploading ? "Mengunggah…" : "Gunakan Gambar"}
               </button>
             ) : (
               <button

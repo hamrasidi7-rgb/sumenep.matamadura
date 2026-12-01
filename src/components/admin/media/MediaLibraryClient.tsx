@@ -29,10 +29,10 @@ import type {
 } from "@/server/media/library";
 
 // Media Library (/admin/media): visual-first thumbnail gallery.
-//   - one primary action "+ Unggah Foto" â†’ drag-and-drop area (one or many
+//   - one primary action "+ Unggah Foto" → drag-and-drop area (one or many
 //     photos, no metadata form; drop anywhere on the page works too);
 //   - search by file name, compact folder/usage filters;
-//   - click a thumbnail â†’ preview + info, optional "Keterangan foto",
+//   - click a thumbnail → preview + info, optional "Keterangan foto",
 //     usage list and delete.
 // Uses the same building blocks (grid, dropzone, upload queue, metadata
 // fields) as the photo picker in the article editor.
@@ -77,7 +77,7 @@ export function MediaLibraryClient({
   const currentFolderId =
     data.query.folder !== "semua" && data.query.folder !== "tanpa-folder" ? data.query.folder : "";
 
-  // â”€â”€ Upload â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // ── Upload ──────────────────────────────────────────────────────────────
   const [uploadOpen, setUploadOpen] = useState(data.stats.totalCount === 0);
   const [uploadFolderId, setUploadFolderId] = useState(currentFolderId);
   const queue = useUploadQueue({
@@ -91,7 +91,7 @@ export function MediaLibraryClient({
 
   useEffect(() => setUploadFolderId(currentFolderId), [currentFolderId]);
 
-  // â”€â”€ Detail â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // ── Detail ──────────────────────────────────────────────────────────────
   const [detailId, setDetailId] = useState<string | null>(null);
   const detail: MediaLibraryItem | null = data.items.find((item) => item.id === detailId) ?? null;
   const [editMeta, setEditMeta] = useState<MediaMetaValue>({ alt: "", caption: "", credit: "" });
@@ -120,7 +120,7 @@ export function MediaLibraryClient({
     return () => window.removeEventListener("keydown", onKey);
   }, [detailId, data.items]);
 
-  // â”€â”€ Folders / delete â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // ── Folders / delete ───────────────────────────────────────────────────
   const [deleteTarget, setDeleteTarget] = useState<MediaLibraryItem | null>(null);
   const [folderPanelOpen, setFolderPanelOpen] = useState(false);
   const [newFolderName, setNewFolderName] = useState("");
@@ -251,8 +251,8 @@ export function MediaLibraryClient({
         <div className="min-w-0">
           <h1 className="font-display text-[1.75rem] leading-tight font-semibold md:text-[2rem]">Media Library</h1>
           <p className="mt-1 text-sm text-muted tabular-nums">
-            {data.stats.totalCount.toLocaleString("id-ID")} foto Â· {formatBytes(data.stats.totalBytes)} Â·{" "}
-            {data.stats.usedCount} dipakai Â· {data.stats.unusedCount} belum dipakai
+            {data.stats.totalCount.toLocaleString("id-ID")} foto · {formatBytes(data.stats.totalBytes)} ·{" "}
+            {data.stats.usedCount} dipakai · {data.stats.unusedCount} belum dipakai
           </p>
         </div>
         <button
@@ -322,7 +322,7 @@ export function MediaLibraryClient({
               type="search"
               name="q"
               defaultValue={data.query.q}
-              placeholder="Cari nama fileâ€¦"
+              placeholder="Cari nama file…"
               className="admin-input min-h-10 w-full pl-9 text-sm"
             />
           </label>
@@ -526,7 +526,7 @@ export function MediaLibraryClient({
                     {detail.originalName}
                   </p>
                   <p className="text-xs text-muted tabular-nums">
-                    {detail.width} Ã— {detail.height} px Â· {formatBytes(detail.sizeBytes)}
+                    {detail.width} × {detail.height} px · {formatBytes(detail.sizeBytes)}
                   </p>
                 </div>
                 <button type="button" onClick={() => setDetailId(null)} className="admin-icon-button size-8 shrink-0" aria-label="Tutup detail">
@@ -638,7 +638,7 @@ export function MediaLibraryClient({
                 onClick={confirmDeleteMedia}
                 className="admin-button bg-brand-deep hover:bg-brand"
               >
-                {pending ? "Menghapusâ€¦" : "Ya, hapus permanen"}
+                {pending ? "Menghapus…" : "Ya, hapus permanen"}
               </button>
             </div>
           </div>
