@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
 
 import { ArticleTemplate } from "@/components/article/templates";
+import { buildArticleJsonLd, jsonLdScript } from "@/lib/article-jsonld";
 import { buildArticleMetadata } from "@/lib/article-social";
 import { getArticle, getArticleRedirect, getRelatedArticles } from "@/lib/content";
 import { SITE } from "@/lib/site";
@@ -29,5 +30,12 @@ export default async function ArticlePage({ params }: Props) {
     notFound();
   }
   const related = await getRelatedArticles(a, 3);
-  return <ArticleTemplate article={a} related={related} />;
+  const jsonLd = buildArticleJsonLd(a, SITE);
+
+  return (
+    <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(jsonLd) }} />
+      <ArticleTemplate article={a} related={related} />
+    </>
+  );
 }

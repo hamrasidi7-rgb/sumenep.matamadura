@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 
+import { resolveSiteUrl } from "@/lib/base-path";
 import type { ArticleView } from "@/lib/content";
 
 export interface SiteSocialDefaults {
@@ -33,13 +34,7 @@ export function truncateSocialDescription(raw: string | null | undefined, maxLen
 }
 
 function toAbsoluteUrl(rawPath: string, siteUrl: string): string {
-  try {
-    return new URL(rawPath, siteUrl).toString();
-  } catch {
-    const base = siteUrl.replace(/\/+$/, "");
-    const path = rawPath.startsWith("/") ? rawPath : `/${rawPath}`;
-    return `${base}${path}`;
-  }
+  return resolveSiteUrl(rawPath, siteUrl);
 }
 
 function imageMimeFromUrl(url: string): string | undefined {
