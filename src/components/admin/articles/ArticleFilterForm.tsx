@@ -15,6 +15,7 @@ import {
   parseArticleListState,
   type ArticleListUrlState,
 } from "@/lib/admin-pagination";
+import { withBasePath } from "@/lib/base-path";
 
 interface OptionItem {
   id: string;
@@ -75,7 +76,7 @@ export function ArticleFilterForm({
   return (
     <form
       method="get"
-      action={ADMIN_ARTICLES_PATH}
+      action={withBasePath(ADMIN_ARTICLES_PATH)}
       onSubmit={handleSubmit}
       className="mt-4 rounded-lg border border-line bg-paper p-4 shadow-sm"
       role="search"

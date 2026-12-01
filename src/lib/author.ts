@@ -1,4 +1,5 @@
 import type { Article, Author, Section } from "@/content/types";
+import { resolveSiteUrl } from "@/lib/base-path";
 
 /**
  * Fallback official newsroom author when a legacy or incomplete record has no
@@ -57,9 +58,9 @@ export function buildArticleJsonLd(
 ) {
   const baseUrl = siteUrl.replace(/\/+$/, "");
   const author = resolvePublicAuthor(article.author);
-  const articleUrl = `${baseUrl}/artikel/${article.slug}`;
+  const articleUrl = resolveSiteUrl(`/artikel/${article.slug}`, baseUrl);
   const rawHero = article.seo?.ogImage?.src ?? article.hero?.src;
-  const imageUrl = rawHero ? (rawHero.startsWith("http") ? rawHero : `${baseUrl}${rawHero}`) : undefined;
+  const imageUrl = rawHero ? resolveSiteUrl(rawHero, baseUrl) : undefined;
 
   return {
     "@context": "https://schema.org",

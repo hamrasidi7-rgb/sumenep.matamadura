@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Fragment } from "react";
 
 import type { Inline } from "@/content/types";
+import { stripBasePath } from "@/lib/base-path";
 
 const SIZE_CLASS: Record<"sm" | "lg" | "xl", string> = {
   sm: "text-[0.89em]",
@@ -38,7 +39,7 @@ export function RichInline({ content }: { content: Inline[] }) {
         if (c.href) {
           node =
             c.href.startsWith("/") || c.href.startsWith("#") ? (
-              <Link href={c.href} className="article-link">
+              <Link href={stripBasePath(c.href)} className="article-link">
                 {node}
               </Link>
             ) : (

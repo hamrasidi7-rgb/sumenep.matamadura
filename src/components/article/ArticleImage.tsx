@@ -1,5 +1,6 @@
 import type { MediaAsset } from "@/content/types";
 import { MediaImage } from "@/components/ui/MediaImage";
+import { withBasePath } from "@/lib/base-path";
 
 import { ImageCaption, captionText } from "./ImageCaption";
 
@@ -38,7 +39,7 @@ export function ArticleImage({
         type="button"
         data-lightbox=""
         data-group={group}
-        data-src={image.fullSrc ?? image.src}
+        data-src={withBasePath(image.fullSrc ?? image.src)}
         data-alt={image.alt}
         data-caption={captionText(image.caption, image.credit)}
         className="block w-full cursor-zoom-in"

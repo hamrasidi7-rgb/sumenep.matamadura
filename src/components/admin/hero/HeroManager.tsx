@@ -263,7 +263,7 @@ export function HeroManager({ data }: { data: HeroManagerData }) {
         </div>
 
         {/* Form Filter GET */}
-        <form action={ADMIN_HERO_PATH} method="get" className="mt-4 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_auto]">
+        <form action={withBasePath(ADMIN_HERO_PATH)} method="get" className="mt-4 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_auto]">
           <label className="block min-w-0">
             <span className="sr-only">Cari judul atau slug artikel</span>
             <div className="relative">

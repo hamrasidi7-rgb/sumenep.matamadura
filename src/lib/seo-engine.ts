@@ -9,6 +9,7 @@
 // rules — the SUMENEP article model has no focus keyword field.
 
 import type { DocNode } from "@/lib/article-doc";
+import { BASE_PATH } from "@/lib/base-path";
 
 export type SeoStatus = "PASS" | "WARNING" | "MISSING" | "NOT_APPLICABLE";
 export type SeoConfidence = "verified" | "heuristic";
@@ -39,7 +40,7 @@ export interface ArticleSeoInput {
   internalHost?: string;
 }
 
-const HOST = "sumenep.matamaduranews.com";
+const HOST = "matamaduranews.com";
 const META_MIN = 120;
 const META_MAX = 160;
 const GENERIC_ANCHORS = new Set(["klik di sini", "klik disini", "di sini", "disini", "baca selengkapnya", "link ini", "tautan ini"]);
@@ -71,7 +72,16 @@ function textOf(node: DocNode): string {
 function isInternal(href: string, host: string): boolean {
   if (href.startsWith("/") || href.startsWith("#")) return true;
   try {
-    return new URL(href).hostname.replace(/^www\./, "") === host.replace(/^www\./, "");
+    const parsed = new URL(href);
+    const cleanHost = parsed.hostname.replace(/^www\./, "");
+    const targetHost = host.replace(/^www\./, "");
+    if (cleanHost === targetHost) {
+      if (targetHost === "matamaduranews.com") {
+        return parsed.pathname === BASE_PATH || parsed.pathname.startsWith(`${BASE_PATH}/`);
+      }
+      return true;
+    }
+    return cleanHost === "sumenep.matamaduranews.com";
   } catch {
     return false;
   }

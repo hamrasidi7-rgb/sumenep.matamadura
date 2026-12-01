@@ -1,4 +1,5 @@
 import type { Author } from "@/content/types";
+import { withBasePath } from "@/lib/base-path";
 
 /** Author photo from the CMS, or a brand monogram when none is uploaded. */
 export function AuthorAvatar({ author, size = 40 }: { author: Author; size?: number }) {
@@ -6,7 +7,7 @@ export function AuthorAvatar({ author, size = 40 }: { author: Author; size?: num
     return (
       // eslint-disable-next-line @next/next/no-img-element -- tiny avatar, CMS-sized
       <img
-        src={author.avatar.src}
+        src={withBasePath(author.avatar.src)}
         alt=""
         width={size}
         height={size}

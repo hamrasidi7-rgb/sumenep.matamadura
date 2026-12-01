@@ -3,7 +3,8 @@
 import { Check, Link2 } from "lucide-react";
 import { useState } from "react";
 
-const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3200").replace(/\/$/, "");
+import { resolveSiteUrl } from "@/lib/base-path";
+import { SITE } from "@/lib/site";
 
 function WhatsAppIcon() {
   return (
@@ -53,7 +54,7 @@ export function ShareArticle({
   compact?: boolean;
   className?: string;
 }) {
-  const url = `${SITE_URL}${path}`;
+  const url = resolveSiteUrl(path, SITE.url);
   const [copied, setCopied] = useState(false);
 
   const enc = encodeURIComponent;

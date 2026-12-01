@@ -3,6 +3,7 @@ import Link from "next/link";
 
 import { TrendChart } from "@/components/admin/analytics/TrendChart";
 import { formatWib } from "@/components/admin/format";
+import { BASE_PATH } from "@/lib/base-path";
 import { formatPeriodDelta, getEditorialAnalytics, type CountBreakdownRow } from "@/server/analytics/editorial";
 import { getSearchConsoleSummaryCached, type SearchConsoleBreakdown } from "@/server/analytics/search-console";
 import { requireAdmin } from "@/server/auth/next";
@@ -17,6 +18,9 @@ function safeSumenepPublicHref(rawUrl: string): string | null {
   try {
     const u = new URL(rawUrl);
     if (u.protocol !== "https:" && u.protocol !== "http:") return null;
+    if (u.hostname === "matamaduranews.com" && (u.pathname === BASE_PATH || u.pathname.startsWith(`${BASE_PATH}/`))) {
+      return u.href;
+    }
     return u.hostname === "sumenep.matamaduranews.com" || u.hostname.endsWith(".matamaduranews.com")
       ? u.href
       : null;

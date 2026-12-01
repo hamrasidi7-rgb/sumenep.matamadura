@@ -1,7 +1,7 @@
 import { slugify } from "@/lib/article-slug";
 import type { MediaDto } from "@/server/media/service";
 
-export const SITE_PUBLIC_HOST = "sumenep.matamaduranews.com";
+export const SITE_PUBLIC_HOST = "matamaduranews.com/sumenep";
 export const SITE_PUBLIC_ORIGIN = `https://${SITE_PUBLIC_HOST}`;
 
 /** Estimasi waktu baca standar redaksi (~200 kata per menit, minimal 1 menit bila ada teks). */

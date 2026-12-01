@@ -1,6 +1,7 @@
+import { BASE_PATH } from "@/lib/base-path";
 import { isProductionIndexing } from "@/lib/seo-routing";
 
-const RAW_SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3200").replace(/\/$/, "");
+const RAW_SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL ?? `http://localhost:3200${BASE_PATH}`).replace(/\/$/, "");
 
 export const SITE = {
   name: "SUMENEP – Mata Madura",
