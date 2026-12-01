@@ -23,6 +23,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { articleStatusLabel, formatWib } from "@/components/admin/format";
 import { FocalPointPicker } from "@/components/admin/media/FocalPointPicker";
+import { MediaMetaDisclosure } from "@/components/admin/media/MediaMetaDisclosure";
 import { Notice } from "@/components/admin/Notice";
 import { WordCounter } from "@/components/admin/WordCounter";
 import { articleEditPath } from "@/lib/admin-pagination";
@@ -1058,12 +1059,19 @@ function HeroPanel({ heroId, onChange, disabled, error }: { heroId: string; onCh
           <img src={hero.src} alt={hero.alt} className="aspect-[16/10] w-full rounded-md bg-warm object-cover" />
         )
       ) : (
-        <div className="flex aspect-[16/10] w-full flex-col items-center justify-center gap-1 rounded-md border border-dashed border-line bg-warm px-3 text-center text-sm text-muted">
+        <button
+          type="button"
+          onClick={choose}
+          disabled={disabled}
+          aria-hidden="true"
+          tabIndex={-1}
+          className="flex aspect-[16/10] w-full flex-col items-center justify-center gap-1 rounded-md border border-dashed border-line bg-warm px-3 text-center text-sm text-muted transition-colors hover:border-brand/50 hover:text-ink"
+        >
           <span className="inline-flex items-center">
             <ImageIcon className="mr-1.5 size-4" aria-hidden /> Belum dipilih
           </span>
           <span className="text-xs">Rekomendasi {FEATURED_IMAGE_LABEL}</span>
-        </div>
+        </button>
       )}
 
       <div className="flex flex-wrap items-center gap-2">
@@ -1129,20 +1137,17 @@ function HeroPanel({ heroId, onChange, disabled, error }: { heroId: string; onCh
       )}
       {error && <p className="admin-error" role="alert">{error}</p>}
       {hero && (
-        <fieldset className="space-y-2" disabled={disabled} onBlur={saveMeta}>
-          <label className="block text-xs font-semibold">Teks alternatif (alt)
-            <input value={meta.alt} onChange={(e) => setMeta({ ...meta, alt: e.target.value })} maxLength={500} className="admin-input mt-1 text-sm" />
-          </label>
-          <label className="block text-xs font-semibold">Caption
-            <input value={meta.caption} onChange={(e) => setMeta({ ...meta, caption: e.target.value })} maxLength={500} className="admin-input mt-1 text-sm" />
-          </label>
-          <label className="block text-xs font-semibold">Kredit foto
-            <input value={meta.credit} onChange={(e) => setMeta({ ...meta, credit: e.target.value })} maxLength={200} className="admin-input mt-1 text-sm" />
-          </label>
-          <p className="admin-help" aria-live="polite">
-            {state === "saving" ? "Menyimpan keterangan gambar…" : state === "saved" ? "Keterangan gambar tersimpan (berlaku di semua artikel yang memakai gambar ini)." : state === "error" ? "Gagal menyimpan keterangan gambar." : "Keterangan tersimpan ke gambar saat Anda keluar dari kolom."}
-          </p>
-        </fieldset>
+        <MediaMetaDisclosure
+          value={meta}
+          onChange={setMeta}
+          disabled={disabled}
+          onFieldsBlur={() => void saveMeta()}
+          footer={
+            <p className="admin-help" aria-live="polite">
+              {state === "saving" ? "Menyimpan keterangan gambar…" : state === "saved" ? "Keterangan gambar tersimpan (berlaku di semua artikel yang memakai gambar ini)." : state === "error" ? "Gagal menyimpan keterangan gambar." : "Keterangan tersimpan ke gambar saat Anda keluar dari kolom."}
+            </p>
+          }
+        />
       )}
     </div>
   );

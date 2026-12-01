@@ -21,30 +21,19 @@ export default async function MediaLibraryPage({
 
   return (
     <main className="mx-auto max-w-7xl px-4 py-8 md:px-6">
-      <div className="min-w-0">
-        <h1 className="font-display text-[1.75rem] leading-tight font-semibold md:text-[2rem]">
-          Media Library
-        </h1>
-        <p className="mt-1 max-w-2xl text-sm text-muted">
-          Kelola pustaka foto redaksi, folder penyimpanan, keterangan alt/kredit, serta pemeriksaan pemakaian sebelum menghapus berkas.
-        </p>
-      </div>
-
-      <div className="mt-6">
-        <MediaLibraryClient
-          data={data}
-          pagination={
-            <PaginationNav
-              page={data.page}
-              pages={data.pages}
-              total={data.filteredTotal}
-              perPage={data.perPage}
-              noun="gambar"
-              hrefForPage={(nextPage) => buildMediaHref({ ...data.query, page: nextPage })}
-            />
-          }
-        />
-      </div>
+      <MediaLibraryClient
+        data={data}
+        pagination={
+          <PaginationNav
+            page={data.page}
+            pages={data.pages}
+            total={data.filteredTotal}
+            perPage={data.perPage}
+            noun="gambar"
+            hrefForPage={(nextPage) => buildMediaHref({ ...data.query, page: nextPage })}
+          />
+        }
+      />
     </main>
   );
 }
