@@ -14,6 +14,7 @@ describe("db:verify — objek yang diharapkan dari SQL migrasi", () => {
       "20261124020000_init",
       "20261124020100_integrity_rules",
       "20261203103000_media_title",
+      "20261203193000_add_rubrik_pemerintahan",
     ]);
     assert.equal(expected.tables.length, 17);
     assert.equal(expected.checks.length, 42);

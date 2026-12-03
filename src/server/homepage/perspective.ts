@@ -3,14 +3,16 @@ import type { ArticleView } from "@/lib/content";
 import type { HomepageRubricBand } from "@/server/homepage/slots";
 
 /**
- * Enam kanal/rubrik pada seksi "MEMBACA SUMENEP DARI PERSPEKTIF" di homepage:
- * 5 rubrik editorial + 1 kanal Pemerintahan (memakai kategori `politik-pemerintahan`
- * yang sudah ada di database tanpa membuat kategori baru).
+ * Enam kolom/rubrik pada seksi "MEMBACA SUMENEP DARI PERSPEKTIF" di homepage:
+ * Catatan Sumenep, Jalan-Jalan Sumenep, Membaca Sumenep, Orang Sumenep,
+ * Suara Kepulauan, dan Pemerintahan (`/rubrik/pemerintahan`).
  */
 export interface PerspectiveChannelConfig {
   kind: SectionKind;
   slug: string;
   name: string;
+  /** Fallback kanal/rubrik untuk foto kartu bila kolom utama belum memiliki artikel terbit. */
+  fallbackChannelKey?: string;
   fallbackImage: MediaAsset;
 }
 
@@ -71,9 +73,10 @@ export const HOMEPAGE_PERSPECTIVE_CHANNELS: readonly PerspectiveChannelConfig[] 
     },
   },
   {
-    kind: "kanal",
-    slug: "politik-pemerintahan",
+    kind: "rubrik",
+    slug: "pemerintahan",
     name: "Pemerintahan",
+    fallbackChannelKey: "kanal:politik-pemerintahan",
     fallbackImage: {
       src: "/demo/gerbang-keraton.webp",
       width: 774,
@@ -146,15 +149,19 @@ export function resolveHomepagePerspectiveAndFeed(input: {
 
   for (const cfg of HOMEPAGE_PERSPECTIVE_CHANNELS) {
     const key = `${cfg.kind}:${cfg.slug}`;
-    const section = sectionMap.get(key);
+    const section = sectionMap.get(key) ?? (cfg.fallbackChannelKey ? sectionMap.get(cfg.fallbackChannelKey) : undefined);
     if (!section) continue;
 
-    const candidates = input.channelArticlesByKey.get(key) ?? [];
-    // Utamakan artikel berfoto layak yang belum dipakai kanal lain dalam 6 kanal Perspektif.
-    const chosen =
-      candidates.find((a) => hasUsableEditorialPhoto(a) && !usedPerspectiveIds.has(articleIdentity(a))) ??
-      candidates.find(hasUsableEditorialPhoto) ??
+    const primaryCandidates = input.channelArticlesByKey.get(key) ?? [];
+    const fallbackCandidates = cfg.fallbackChannelKey ? (input.channelArticlesByKey.get(cfg.fallbackChannelKey) ?? []) : [];
+    const pickFrom = (list: readonly ArticleView[]) =>
+      list.find((a) => hasUsableEditorialPhoto(a) && !usedPerspectiveIds.has(articleIdentity(a))) ??
+      list.find(hasUsableEditorialPhoto) ??
       null;
+
+    // Utamakan artikel berfoto layak dari kolom utama; bila kolom baru belum memiliki
+    // artikel terbit, gunakan foto cadangan dari fallbackChannelKey tanpa mengubah tautan kolom.
+    const chosen = pickFrom(primaryCandidates) ?? pickFrom(fallbackCandidates);
 
     const chosenId = chosen ? articleIdentity(chosen) : null;
     if (chosenId) usedPerspectiveIds.add(chosenId);

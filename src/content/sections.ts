@@ -1,6 +1,6 @@
 import type { Section } from "./types";
 
-// Lima kanal utama + lima rubrik editorial. Urutan = urutan di navigasi.
+// Lima kanal utama + enam rubrik editorial. Urutan = urutan di navigasi.
 // Pada Tahap 5 daftar ini dipindah ke koleksi CMS "sections" dengan isi awal
 // yang sama, sehingga redaksi dapat mengubah nama dan deskripsi tanpa kode.
 export const SECTIONS: Section[] = [
@@ -63,6 +63,12 @@ export const SECTIONS: Section[] = [
     kind: "rubrik",
     name: "Suara Kepulauan",
     description: "Kabar dan suara warga dari pulau-pulau di Sumenep.",
+  },
+  {
+    slug: "pemerintahan",
+    kind: "rubrik",
+    name: "Pemerintahan",
+    description: "Kebijakan, layanan publik, dan tata kelola pemerintahan Kabupaten Sumenep.",
   },
 ];
 

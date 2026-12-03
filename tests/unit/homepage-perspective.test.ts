@@ -20,6 +20,7 @@ const SECTIONS: Section[] = [
   { kind: "rubrik", slug: "membaca-sumenep", name: "Membaca Sumenep", description: "" },
   { kind: "rubrik", slug: "orang-sumenep", name: "Orang Sumenep", description: "" },
   { kind: "rubrik", slug: "suara-kepulauan", name: "Suara Kepulauan", description: "" },
+  { kind: "rubrik", slug: "pemerintahan", name: "Pemerintahan", description: "" },
 ];
 
 function makeArticle(id: string, slug: string, kanal: string, rubrik?: string): ArticleView {
@@ -40,15 +41,14 @@ function makeArticle(id: string, slug: string, kanal: string, rubrik?: string): 
   };
 }
 
-describe("homepage Membaca Sumenep dari Perspektif (6 kanal + deduplikasi ID)", () => {
-  it("renders all 6 channels including Pemerintahan linked to /kanal/politik-pemerintahan and excludes used IDs from bottom list", () => {
+describe("homepage Membaca Sumenep dari Perspektif (6 kolom + deduplikasi ID)", () => {
+  it("renders all 6 columns including Pemerintahan linked to /rubrik/pemerintahan and excludes used IDs from bottom list", () => {
     const aCatatan = makeArticle("id-1", "guru-keteladanan", "pendidikan", "catatan-sumenep");
     const aJalan = makeArticle("id-2", "gili-iyang", "kesehatan", "jalan-jalan-sumenep");
     const aMembaca = makeArticle("id-3", "saronen-upi", "pendidikan", "membaca-sumenep");
     const aOrang = makeArticle("id-4", "sakit-seorang-diri", "profil-sumenep", "orang-sumenep");
     const aKepulauan = makeArticle("id-5", "blok-migas", "ekonomi", "suara-kepulauan");
-    // Multi-category article: belongs to both kanal politik-pemerintahan AND rubrik catatan-sumenep
-    const aPemerintahan = makeArticle("id-6", "menakar-cabup-pkb", "politik-pemerintahan", "catatan-sumenep");
+    const aPemerintahan = makeArticle("id-6", "apbd-sumenep-terbaru", "politik-pemerintahan", "pemerintahan");
     // Extra non-duplicate articles that SHOULD appear in the bottom news list
     const aExtra1 = makeArticle("id-7", "apbd-sumenep-2027", "politik-pemerintahan");
     const aExtra2 = makeArticle("id-8", "pelabuhan-kalianget", "ekonomi", "suara-kepulauan");
@@ -56,11 +56,12 @@ describe("homepage Membaca Sumenep dari Perspektif (6 kanal + deduplikasi ID)", 
 
     const allPublic = [aExtra1, aExtra2, aExtra3, aKepulauan, aMembaca, aOrang, aCatatan, aPemerintahan, aJalan];
     const byKey = new Map<string, ArticleView[]>([
-      ["rubrik:catatan-sumenep", [aCatatan, aPemerintahan]],
+      ["rubrik:catatan-sumenep", [aCatatan]],
       ["rubrik:jalan-jalan-sumenep", [aJalan]],
       ["rubrik:membaca-sumenep", [aMembaca]],
       ["rubrik:orang-sumenep", [aOrang]],
       ["rubrik:suara-kepulauan", [aKepulauan, aExtra2]],
+      ["rubrik:pemerintahan", [aPemerintahan]],
       ["kanal:politik-pemerintahan", [aPemerintahan, aExtra1]],
     ]);
 
@@ -74,7 +75,7 @@ describe("homepage Membaca Sumenep dari Perspektif (6 kanal + deduplikasi ID)", 
       latest: [aExtra2, aExtra3, aJalan],
     });
 
-    // 1. All 6 channels exist in exact order with Pemerintahan as #6
+    // 1. All 6 columns exist in exact order with Pemerintahan as #6
     assert.equal(feed.perspectiveCards.length, 6);
     assert.deepEqual(
       feed.perspectiveCards.map((c) => c.name),
@@ -88,7 +89,7 @@ describe("homepage Membaca Sumenep dari Perspektif (6 kanal + deduplikasi ID)", 
       ],
     );
     const pemCard = feed.perspectiveCards[5];
-    assert.equal(sectionHref(pemCard.section), "/kanal/politik-pemerintahan");
+    assert.equal(sectionHref(pemCard.section), "/rubrik/pemerintahan");
     assert.equal(pemCard.articleId, "id-6");
     assert.equal(pemCard.image.src, aPemerintahan.hero.src);
 
@@ -108,7 +109,7 @@ describe("homepage Membaca Sumenep dari Perspektif (6 kanal + deduplikasi ID)", 
     assert.equal(feed.latest.length, 0);
   });
 
-  it("produces zero duplicates when all 6 database articles are already shown in the 6 Membaca Sumenep channels", () => {
+  it("falls back to kanal politik-pemerintahan cover photo when rubrik pemerintahan has no published articles yet, while keeping /rubrik/pemerintahan link and zero duplicates", () => {
     const a1 = makeArticle("id-1", "guru", "pendidikan", "catatan-sumenep");
     const a2 = makeArticle("id-2", "gili", "kesehatan", "jalan-jalan-sumenep");
     const a3 = makeArticle("id-3", "saronen", "pendidikan", "membaca-sumenep");
@@ -122,6 +123,7 @@ describe("homepage Membaca Sumenep dari Perspektif (6 kanal + deduplikasi ID)", 
       ["rubrik:membaca-sumenep", [a3]],
       ["rubrik:orang-sumenep", [a4]],
       ["rubrik:suara-kepulauan", [a5]],
+      ["rubrik:pemerintahan", []],
       ["kanal:politik-pemerintahan", [a6]],
     ]);
 
@@ -137,6 +139,8 @@ describe("homepage Membaca Sumenep dari Perspektif (6 kanal + deduplikasi ID)", 
 
     assert.equal(HOMEPAGE_PERSPECTIVE_CHANNELS.length, 6);
     assert.equal(feed.perspectiveCards.length, 6);
+    assert.equal(sectionHref(feed.perspectiveCards[5].section), "/rubrik/pemerintahan");
+    assert.equal(feed.perspectiveCards[5].image.src, a6.hero.src);
     assert.equal(feed.latestStories.length, 0);
   });
 });

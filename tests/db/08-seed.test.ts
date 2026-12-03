@@ -14,8 +14,8 @@ before(() => resetData(owner));
 const ordered = () => owner.section.findMany({ orderBy: [{ kind: "asc" }, { sortOrder: "asc" }] });
 
 describe("seed: kanal and rubrik", () => {
-  test("first run creates the 5 kanal + 5 rubrik of the current site, in navigation order", async () => {
-    assert.deepEqual(await seedInitialData(owner), { sectionsCreated: 10, homepageRubricCreated: true, authorsCreated: 1 });
+  test("first run creates the 5 kanal + 6 rubrik of the current site, in navigation order", async () => {
+    assert.deepEqual(await seedInitialData(owner), { sectionsCreated: 11, homepageRubricCreated: true, authorsCreated: 1 });
     const rows = await ordered();
     const expected = (kind: "kanal" | "rubrik") =>
       SECTIONS.filter((s) => s.kind === kind).map((s, i) => ({
@@ -56,7 +56,7 @@ describe("seed: kanal and rubrik", () => {
   test("npm run db:seed (CLI) is idempotent too", async () => {
     const run = runScript("scripts/db/seed.ts", []);
     assert.equal(run.status, 0, run.stderr);
-    assert.match(run.stdout, /0 kanal\/rubrik baru.*Total: 5 kanal, 5 rubrik/);
+    assert.match(run.stdout, /0 kanal\/rubrik baru.*Total: 5 kanal, 6 rubrik/);
   });
 
   test("a one-connection client (like the CLI) seeds a fresh database without waiting on the guards", async () => {
@@ -67,7 +67,7 @@ describe("seed: kanal and rubrik", () => {
     try {
       const started = Date.now();
       const result = await seedInitialData(single);
-      assert.equal(result.sectionsCreated, 10);
+      assert.equal(result.sectionsCreated, 11);
       assert.equal(result.homepageRubricCreated, true);
       assert.ok(Date.now() - started < 4000, `took ${Date.now() - started} ms`);
     } finally {

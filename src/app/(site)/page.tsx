@@ -61,10 +61,20 @@ export default async function HomePage() {
     listArticles({ perPage: 50 }),
   ]);
   const rubrics = sections.filter((section) => section.kind === "rubrik");
+  const channelQueries = new Map<string, { kind: "kanal" | "rubrik"; slug: string }>();
+  for (const cfg of HOMEPAGE_PERSPECTIVE_CHANNELS) {
+    channelQueries.set(`${cfg.kind}:${cfg.slug}`, { kind: cfg.kind, slug: cfg.slug });
+    if (cfg.fallbackChannelKey) {
+      const [fbKind, fbSlug] = cfg.fallbackChannelKey.split(":") as ["kanal" | "rubrik", string];
+      if ((fbKind === "kanal" || fbKind === "rubrik") && fbSlug) {
+        channelQueries.set(cfg.fallbackChannelKey, { kind: fbKind, slug: fbSlug });
+      }
+    }
+  }
   const channelArticleEntries = await Promise.all(
-    HOMEPAGE_PERSPECTIVE_CHANNELS.map(async (cfg): Promise<[string, readonly ArticleView[]]> => {
-      const res = await listArticles({ kind: cfg.kind, section: cfg.slug, perPage: 20 });
-      return [`${cfg.kind}:${cfg.slug}`, res.items];
+    [...channelQueries.entries()].map(async ([key, target]): Promise<[string, readonly ArticleView[]]> => {
+      const res = await listArticles({ kind: target.kind, section: target.slug, perPage: 20 });
+      return [key, res.items];
     }),
   );
   const channelArticlesByKey = new Map<string, readonly ArticleView[]>(channelArticleEntries);
