@@ -2,6 +2,7 @@ import type { Prisma, PrismaClient } from "@prisma/client";
 
 import type { ArticleTemplate, MediaAsset, Section } from "@/content/types";
 import { docMediaIds, type DocNode } from "@/lib/article-doc";
+import type { RecommendationCandidate } from "@/lib/baca-juga";
 import { withBasePath } from "@/lib/base-path";
 import type { ArticleView } from "@/lib/content";
 import { mediaByIds, toMediaAsset, toMediaDto } from "@/server/media/service";
@@ -122,4 +123,61 @@ export async function publicRelatedViews(
     include,
   });
   return Promise.all(rows.map((a) => toView(db, a, now)));
+}
+
+const ARCHIVE_SNIPPET_CHARS = 1200;
+
+/**
+ * Lightweight whole-archive projection of ALL public Sumenep articles for
+ * topical/contextual Baca Juga and Related Articles ranking (no heavy body JSON,
+ * no N+1 media queries).
+ */
+export async function publicArchiveCandidates(
+  db: PrismaClient,
+  now = new Date(),
+): Promise<RecommendationCandidate[]> {
+  const rows = await db.article.findMany({
+    where: publicWhere(now),
+    orderBy: [{ publishedAt: "desc" }, { slug: "asc" }],
+    select: {
+      slug: true,
+      title: true,
+      standfirst: true,
+      bodyText: true,
+      tags: true,
+      publishedAt: true,
+      readingMinutes: true,
+      author: { select: { slug: true } },
+      kanal: { select: { slug: true, kind: true, name: true, description: true } },
+      rubrik: { select: { slug: true, kind: true, name: true, description: true } },
+      heroMedia: true,
+    },
+  });
+
+  const out: RecommendationCandidate[] = [];
+  for (const a of rows) {
+    if (!a.heroMedia) continue;
+    const kanalSec: Section | undefined = a.kanal
+      ? { slug: a.kanal.slug, kind: "kanal", name: a.kanal.name, description: a.kanal.description }
+      : undefined;
+    const rubrikSec: Section | undefined = a.rubrik
+      ? { slug: a.rubrik.slug, kind: "rubrik", name: a.rubrik.name, description: a.rubrik.description }
+      : undefined;
+
+    out.push({
+      slug: a.slug,
+      title: a.title,
+      standfirst: a.standfirst,
+      bodySnippet: a.bodyText.slice(0, ARCHIVE_SNIPPET_CHARS),
+      ...(a.kanal ? { kanal: a.kanal.slug } : {}),
+      ...(a.rubrik ? { rubrik: a.rubrik.slug } : {}),
+      section: rubrikSec ?? kanalSec,
+      tags: toTags(a.tags),
+      publishedAt: (a.publishedAt ?? now).toISOString(),
+      readingMinutes: a.readingMinutes,
+      hero: toMediaAsset(toMediaDto(a.heroMedia)),
+      authorSlug: a.author.slug,
+    });
+  }
+  return out;
 }

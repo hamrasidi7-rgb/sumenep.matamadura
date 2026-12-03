@@ -2,7 +2,19 @@ import "server-only";
 
 import { SECTIONS } from "@/content/sections";
 import type { Article, Author, EditorialNote, Section, SectionKind } from "@/content/types";
-import { cachedPublicArticle, cachedRedirectTarget, cachedRelated } from "@/server/articles/public";
+import { blockText } from "@/lib/article-utils";
+import {
+  extractLinkedArticleSlugs,
+  rankRecommendations,
+  type ArticleRecommendations,
+  type RecommendationCandidate,
+} from "@/lib/baca-juga";
+import {
+  cachedPublicArchiveCandidates,
+  cachedPublicArticle,
+  cachedRedirectTarget,
+  cachedRelated,
+} from "@/server/articles/public";
 import {
   cachedPublicArticlesByAuthor,
   cachedPublicAuthor,
@@ -274,5 +286,41 @@ export async function getRelatedArticles(article: ArticleView, limit = 3): Promi
     return await cachedRelated(article.slug, article.kanal ?? null, article.rubrik ?? null, limit);
   } catch {
     return [];
+  }
+}
+
+const EMPTY_RECOMMENDATIONS: ArticleRecommendations = { top: [], bottom: [], related: [] };
+
+/**
+ * Whole-archive deterministic recommendations for an article page:
+ * - `top`: up to 3 Baca Juga items for upper article body
+ * - `bottom`: up to 3 distinct Baca Juga items for lower article body
+ * - `related`: up to 3 further distinct items for Artikel terkait
+ */
+export async function getArticleRecommendations(article: ArticleView): Promise<ArticleRecommendations> {
+  if (!(CMS_ARTICLES && hasDatabase())) return EMPTY_RECOMMENDATIONS;
+  try {
+    const archive = await cachedPublicArchiveCandidates();
+    if (archive.length === 0) return EMPTY_RECOMMENDATIONS;
+
+    const current: RecommendationCandidate = {
+      slug: article.slug,
+      title: article.title,
+      standfirst: article.standfirst,
+      bodySnippet: article.body.map(blockText).join(" ").slice(0, 1200),
+      ...(article.kanal ? { kanal: article.kanal } : {}),
+      ...(article.rubrik ? { rubrik: article.rubrik } : {}),
+      ...(article.section ? { section: article.section } : {}),
+      tags: article.tags,
+      publishedAt: article.publishedAt,
+      readingMinutes: article.readingMinutes,
+      hero: article.hero,
+      authorSlug: article.author.slug,
+    };
+
+    const linkedSlugs = extractLinkedArticleSlugs(article.body);
+    return rankRecommendations(current, archive, { excludeSlugs: linkedSlugs });
+  } catch {
+    return EMPTY_RECOMMENDATIONS;
   }
 }

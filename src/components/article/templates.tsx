@@ -1,3 +1,4 @@
+import type { BacaJugaItem } from "@/lib/baca-juga";
 import type { ArticleView } from "@/lib/content";
 import { extractToc } from "@/lib/article-utils";
 
@@ -14,7 +15,9 @@ import { ShareArticle } from "./ShareArticle";
 
 interface Props {
   article: ArticleView;
-  related: ArticleView[];
+  related: readonly BacaJugaItem[];
+  bacaJugaTop?: readonly BacaJugaItem[];
+  bacaJugaBottom?: readonly BacaJugaItem[];
 }
 
 const pathOf = (a: ArticleView) => `/artikel/${a.slug}`;
@@ -32,7 +35,7 @@ function Footer({ article }: { article: ArticleView }) {
 }
 
 /** A. Standard News — editorial header first, followed by featured image & body. */
-export function StandardTemplate({ article, related }: Props) {
+export function StandardTemplate({ article, related, bacaJugaTop, bacaJugaBottom }: Props) {
   return (
     <article data-template="standard">
       <ReadingProgress />
@@ -41,7 +44,7 @@ export function StandardTemplate({ article, related }: Props) {
       <div className="mx-auto mt-6 w-full max-w-[43rem] px-[22px] sm:px-6 md:mt-8">
         <div id="isi-artikel" className="mx-auto max-w-[40rem]">
           {article.isDemo && <DemoNotice />}
-          <ArticleBody blocks={article.body} />
+          <ArticleBody blocks={article.body} bacaJugaTop={bacaJugaTop} bacaJugaBottom={bacaJugaBottom} />
           <AuthorBio author={article.author} />
           <Footer article={article} />
         </div>
@@ -53,7 +56,7 @@ export function StandardTemplate({ article, related }: Props) {
 }
 
 /** B. Editorial / Feature — editorial header first, followed by featured image, drop cap & end mark. */
-export function FeatureTemplate({ article, related }: Props) {
+export function FeatureTemplate({ article, related, bacaJugaTop, bacaJugaBottom }: Props) {
   return (
     <article data-template="feature">
       <ReadingProgress />
@@ -62,7 +65,7 @@ export function FeatureTemplate({ article, related }: Props) {
       <div className="mx-auto mt-6 w-full max-w-[43rem] px-[22px] sm:px-6 md:mt-8">
         <div id="isi-artikel" className="mx-auto max-w-[40rem]">
           {article.isDemo && <DemoNotice />}
-          <ArticleBody blocks={article.body} dropCap endMark />
+          <ArticleBody blocks={article.body} dropCap endMark bacaJugaTop={bacaJugaTop} bacaJugaBottom={bacaJugaBottom} />
           <AuthorBio author={article.author} />
           <Footer article={article} />
         </div>
@@ -74,7 +77,7 @@ export function FeatureTemplate({ article, related }: Props) {
 }
 
 /** C. Spotlight / Longform — editorial header first, followed by featured image + table of contents. */
-export function SpotlightTemplate({ article, related }: Props) {
+export function SpotlightTemplate({ article, related, bacaJugaTop, bacaJugaBottom }: Props) {
   const toc = extractToc(article.body);
   return (
     <article data-template="spotlight">
@@ -92,6 +95,8 @@ export function SpotlightTemplate({ article, related }: Props) {
             {article.isDemo && <DemoNotice />}
             <ArticleBody
               blocks={article.body}
+              bacaJugaTop={bacaJugaTop}
+              bacaJugaBottom={bacaJugaBottom}
               beforeFirstHeading={
                 <div className="xl:hidden">
                   <ArticleTableOfContents entries={toc} variant="inline" />

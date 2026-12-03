@@ -4,7 +4,7 @@ import { notFound, permanentRedirect } from "next/navigation";
 import { ArticleTemplate } from "@/components/article/templates";
 import { buildArticleJsonLd, jsonLdScript } from "@/lib/article-jsonld";
 import { buildArticleMetadata } from "@/lib/article-social";
-import { getArticle, getArticleRedirect, getRelatedArticles } from "@/lib/content";
+import { getArticle, getArticleRecommendations, getArticleRedirect } from "@/lib/content";
 import { SITE } from "@/lib/site";
 
 type Props = { params: Promise<{ slug: string }> };
@@ -29,13 +29,13 @@ export default async function ArticlePage({ params }: Props) {
     if (current) permanentRedirect(`/artikel/${current}`);
     notFound();
   }
-  const related = await getRelatedArticles(a, 3);
+  const { top, bottom, related } = await getArticleRecommendations(a);
   const jsonLd = buildArticleJsonLd(a, SITE);
 
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(jsonLd) }} />
-      <ArticleTemplate article={a} related={related} />
+      <ArticleTemplate article={a} bacaJugaTop={top} bacaJugaBottom={bottom} related={related} />
     </>
   );
 }

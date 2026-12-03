@@ -7,10 +7,11 @@ import path from "node:path";
 
 import { unstable_cache, updateTag } from "next/cache";
 
+import type { RecommendationCandidate } from "@/lib/baca-juga";
 import type { ArticleView } from "@/lib/content";
 import { getDb } from "@/server/db";
 
-import { publicArticleView, publicRedirectTarget, publicRelatedViews } from "./view";
+import { publicArchiveCandidates, publicArticleView, publicRedirectTarget, publicRelatedViews } from "./view";
 
 // Public reads of CMS articles, through the Next.js data cache (design:
 // docs/06-cache-seo.md). Pages that use them render dynamically — their HTML
@@ -43,6 +44,12 @@ export const cachedRelated = unstable_cache(
   async (slug: string, kanal: string | null, rubrik: string | null, limit: number): Promise<ArticleView[]> =>
     publicRelatedViews(getDb(), { slug, kanal: kanal ?? undefined, rubrik: rubrik ?? undefined }, limit),
   ["cms-public-related"],
+  options,
+);
+
+export const cachedPublicArchiveCandidates = unstable_cache(
+  async (): Promise<RecommendationCandidate[]> => publicArchiveCandidates(getDb()),
+  ["cms-public-archive-candidates"],
   options,
 );
 

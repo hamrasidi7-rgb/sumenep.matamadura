@@ -2,11 +2,11 @@ import Link from "next/link";
 
 import { sectionHref } from "@/content/sections";
 import { MediaImage } from "@/components/ui/MediaImage";
-import type { ArticleView } from "@/lib/content";
+import type { BacaJugaItem } from "@/lib/baca-juga";
 import { formatDate } from "@/lib/format";
 
 /** "Artikel terkait": three items; thumbnail rows on phones, image-top columns from tablet up. */
-export function RelatedArticles({ articles }: { articles: ArticleView[] }) {
+export function RelatedArticles({ articles }: { articles: readonly BacaJugaItem[] }) {
   if (articles.length === 0) return null;
   return (
     <aside aria-labelledby="artikel-terkait" className="mx-auto mt-12 w-full max-w-[62rem] px-[22px] sm:px-6 md:mt-16 md:px-8">

@@ -1,6 +1,7 @@
 import { Fragment } from "react";
 
 import type { ArticleBlock, ListItem } from "@/content/types";
+import { resolveBacaJugaSlots, type BacaJugaItem } from "@/lib/baca-juga";
 
 import { ArticleGallery } from "./ArticleGallery";
 import { ArticleImage } from "./ArticleImage";
@@ -9,6 +10,7 @@ import { ArticleMap } from "./ArticleMap";
 import { ArticleTable } from "./ArticleTable";
 import { ArticleTimeline } from "./ArticleTimeline";
 import { ArticleVideo } from "./ArticleVideo";
+import { BacaJuga } from "./BacaJuga";
 import { CalloutBox, EditorialDivider, FactBox, LargeStatement } from "./EditorialCallouts";
 import { PullQuote } from "./PullQuote";
 import { RichInline } from "./RichInline";
@@ -40,22 +42,31 @@ export function ArticleBody({
   dropCap = false,
   endMark = false,
   beforeFirstHeading,
+  bacaJugaTop,
+  bacaJugaBottom,
 }: {
   blocks: ArticleBlock[];
   dropCap?: boolean;
   endMark?: boolean;
   beforeFirstHeading?: React.ReactNode;
+  bacaJugaTop?: readonly BacaJugaItem[];
+  bacaJugaBottom?: readonly BacaJugaItem[];
 }) {
   const firstParagraph = blocks.findIndex((b) => b.type === "paragraph");
   const lastParagraph = blocks.findLastIndex((b) => b.type === "paragraph");
   const firstHeading = blocks.findIndex((b) => b.type === "heading");
   const hasExplicitDropCap = blocks.some((b) => b.type === "paragraph" && b.dropCap);
 
+  const topItems = bacaJugaTop?.slice(0, 3) ?? [];
+  const bottomItems = bacaJugaBottom?.slice(0, 3) ?? [];
+  const slots = resolveBacaJugaSlots(blocks, topItems.length > 0, bottomItems.length > 0);
+
   return (
     <div
       data-article-body=""
       className="article-body flow-root"
     >
+      {slots.topAfterIndex === -1 && topItems.length > 0 && <BacaJuga items={topItems} position={1} />}
       {blocks.map((b, i) => {
         const slot = i === firstHeading && beforeFirstHeading ? beforeFirstHeading : null;
         const el = (() => {
@@ -207,9 +218,12 @@ export function ArticleBody({
           <Fragment key={i}>
             {slot}
             {el}
+            {i === slots.topAfterIndex && topItems.length > 0 && <BacaJuga items={topItems} position={1} />}
+            {i === slots.bottomAfterIndex && bottomItems.length > 0 && <BacaJuga items={bottomItems} position={2} />}
           </Fragment>
         );
       })}
+      {slots.bottomAfterIndex === -1 && bottomItems.length > 0 && <BacaJuga items={bottomItems} position={2} />}
     </div>
   );
 }
