@@ -30,9 +30,10 @@ export function EditorialNote({ rubrics = [] }: { rubrics: EditorialRubric[] }) 
           <span className="min-w-0">
             <h2
               id="membaca-sumenep-perspektif"
-              className="headline-secondary text-[#a91d32] uppercase"
+              className="headline-secondary text-[#a91d32] uppercase max-md:text-[16px] max-md:leading-[19px] max-md:font-medium"
             >
-              Membaca Sumenep dari Perspektif
+              <span className="max-md:block max-md:whitespace-nowrap">Membaca Sumenep</span>{" "}
+              <span className="max-md:block max-md:whitespace-nowrap">dari Perspektif</span>
             </h2>
             <span aria-hidden className="mt-2 block h-[3px] w-12 rounded-full bg-[#c51f3a] md:mt-2.5 md:w-16" />
           </span>
