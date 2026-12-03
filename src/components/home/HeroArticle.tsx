@@ -1,78 +1,93 @@
 import Link from "next/link";
 
 import { sectionHref } from "@/content/sections";
-import { ArticleMeta } from "@/components/ui/ArticleMeta";
-import { AuthorAvatar } from "@/components/ui/AuthorAvatar";
 import { MediaImage } from "@/components/ui/MediaImage";
 import type { ArticleView } from "@/lib/content";
+import { formatDate, readingLabel } from "@/lib/format";
 
 /**
- * Featured Story (Berita Utama).
- * Layout:
- * 1. Featured image directly below header: full-width edge-to-edge on mobile,
- *    editorial container on desktop, 16:9 ratio, object-fit: cover.
- * 2. Details below image: Category, Source Serif 4 headline and lead,
- *    and Source Sans 3 metadata.
+ * Featured Story (Berita Utama) — Split Editorial Hero (inspirasi Mata Madura).
+ * - Desktop (>= 1024px): dua kolom horizontal 60:40 (foto kiri 16:10, teks kanan).
+ * - Tablet & Mobile (< 1024px): satu kolom responsif (foto di atas, teks di bawah).
  */
 export function HeroArticle({ article }: { article: ArticleView }) {
   const href = `/artikel/${article.slug}`;
+
   return (
-    <article aria-labelledby="berita-utama" className="w-full">
-      {/* 1. Foto featured tepat di bawah header (Edge-to-edge di mobile, container di desktop) */}
-      <div className="w-full md:container-site md:pt-6 xl:pt-8">
-        <Link href={href} tabIndex={-1} aria-hidden className="block">
-          <MediaImage
-            media={article.hero}
-            ratio="16/10"
-            eager
-            rounded={false}
-            className="w-full h-full object-cover md:rounded-[var(--radius-media)]"
-            sizes="(min-width: 1280px) 1120px, (min-width: 768px) 92vw, 100vw"
-          />
-        </Link>
-      </div>
-
-      {/* 2. Detail konten: Kategori, Headline, Lead, dan Metadata Penulis */}
-      <div className="container-site pt-4 sm:pt-6 md:pt-7">
-        <div className="max-w-4xl">
-          {article.section && (
+    <article
+      aria-labelledby="berita-utama"
+      data-hero-layout="split-editorial"
+      className="w-full bg-[var(--color-bg)]"
+    >
+      <div className="mx-auto w-full max-w-[75rem] md:px-8 md:pt-7 lg:pt-9 xl:px-10 xl:pt-10">
+        <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:items-center lg:gap-10 xl:gap-12">
+          {/* Kolom kiri (60% di desktop, atas di mobile/tablet): Foto utama */}
+          <div className="w-full min-w-0">
             <Link
-              href={sectionHref(article.section)}
-              className="editorial-label text-[var(--color-primary)] link-underline"
+              href={href}
+              aria-label={`Baca artikel: ${article.title}`}
+              className="group block overflow-hidden md:rounded-[var(--radius-media)]"
             >
-              {article.section.name}
+              <MediaImage
+                media={article.hero}
+                ratio="16/10"
+                eager
+                rounded={false}
+                className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.015] md:rounded-[var(--radius-media)]"
+                sizes="(min-width: 1280px) 690px, (min-width: 1024px) 58vw, (min-width: 768px) 92vw, 100vw"
+              />
             </Link>
-          )}
+          </div>
 
-          <h2
-            id="berita-utama"
-            className="headline-main mt-1.5 sm:mt-2"
-          >
-            <Link href={href} className="hover:text-brand-deep">
-              {article.title}
-            </Link>
-          </h2>
+          {/* Kolom kanan (40% di desktop, bawah di mobile/tablet): Kategori, judul serif, lead sans, metadata */}
+          <div className="min-w-0 px-5 pt-5 sm:pt-6 md:px-0 md:pt-7 lg:py-2">
+            {article.section && (
+              <Link
+                href={sectionHref(article.section)}
+                className="editorial-label link-underline inline-block text-[var(--color-primary)] tracking-[0.08em]"
+              >
+                {article.section.name}
+              </Link>
+            )}
 
-          <p className="editorial-lead mt-2.5 sm:mt-3">
-            {article.standfirst}
-          </p>
+            <h2
+              id="berita-utama"
+              className="mt-2 font-display text-[28px] leading-[1.14] font-semibold tracking-[-0.02em] text-[#171717] [text-wrap:balance] sm:mt-2.5 sm:text-[32px] md:text-[35px] lg:text-[36px] lg:leading-[1.12] xl:text-[40px]"
+            >
+              <Link href={href} className="transition-colors hover:text-brand-deep">
+                {article.title}
+              </Link>
+            </h2>
 
-          <div className="mt-3.5 sm:mt-4 md:mt-5 flex items-center gap-3">
-            <AuthorAvatar author={article.author} size={40} />
-            <div className="min-w-0">
-              <p className="editorial-meta text-[var(--color-text-primary)]">
-                Oleh{" "}
-                <Link href={`/penulis/${article.author.slug}`} className="link-underline font-semibold">
-                  {article.author.name}
-                </Link>
+            {article.standfirst && (
+              <p className="mt-3 font-sans text-[15.5px] leading-[1.6] font-normal text-[#3B3B38] sm:mt-3.5 sm:text-[16.5px] lg:mt-4 lg:line-clamp-4 lg:text-[16px] xl:text-[17px]">
+                {article.standfirst}
               </p>
-              <ArticleMeta publishedAt={article.publishedAt} readingMinutes={article.readingMinutes} className="mt-0.5" />
+            )}
+
+            <div className="mt-4 flex flex-wrap items-center gap-x-2 gap-y-1 font-sans text-[13px] leading-[1.4] text-[var(--color-muted)] lg:mt-5">
+              <time dateTime={article.publishedAt} className="whitespace-nowrap">
+                {formatDate(article.publishedAt)}
+              </time>
+              <span aria-hidden className="text-[#A3A39E] select-none">
+                ·
+              </span>
+              <Link
+                href={`/penulis/${article.author.slug}`}
+                className="link-underline font-medium text-[var(--color-text-primary)]"
+              >
+                {article.author.name}
+              </Link>
+              <span aria-hidden className="text-[#A3A39E] select-none">
+                ·
+              </span>
+              <span className="whitespace-nowrap">{readingLabel(article.readingMinutes)}</span>
             </div>
           </div>
         </div>
 
-        {/* Divider tipis di bawah Featured Story */}
-        <div className="mt-6 sm:mt-8 border-b border-border md:mt-10" />
+        {/* Divider tipis pemisah ke section berikutnya */}
+        <div className="mx-5 mt-7 border-b border-border sm:mt-8 md:mx-0 md:mt-10 lg:mt-11" />
       </div>
     </article>
   );
