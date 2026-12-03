@@ -30,6 +30,7 @@ export default async function RubrikPage({ params, searchParams }: Props) {
   const result = await listArticles({ kind: "rubrik", section: slug, page });
   return (
     <ArchiveView
+      variant="category"
       eyebrow="Rubrik"
       title={section.name}
       description={section.description}

@@ -30,6 +30,7 @@ export default async function KanalPage({ params, searchParams }: Props) {
   const result = await listArticles({ kind: "kanal", section: slug, page });
   return (
     <ArchiveView
+      variant="category"
       eyebrow="Kanal"
       title={section.name}
       description={section.description}
