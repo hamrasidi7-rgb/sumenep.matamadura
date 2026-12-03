@@ -51,6 +51,7 @@ async function toView(db: PrismaClient, a: FullArticle, now: Date): Promise<Arti
   const hero = a.heroMedia ? toMediaAsset(toMediaDto(a.heroMedia)) : PLACEHOLDER_HERO;
   const og = a.ogMedia ? toMediaAsset(toMediaDto(a.ogMedia)) : undefined;
   return {
+    id: a.id,
     slug: a.slug,
     title: a.title,
     standfirst: a.standfirst,

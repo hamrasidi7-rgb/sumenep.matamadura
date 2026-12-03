@@ -100,6 +100,8 @@ export interface ArticleSeo {
 }
 
 export interface Article {
+  /** Database UUID (present on CMS articles; used for strict ID-based deduplication). */
+  id?: string;
   slug: string;
   title: string;
   standfirst: string;

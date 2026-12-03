@@ -104,6 +104,7 @@ function toSection(
 
 function toCardView(row: PublicCardRow, now: Date): ArticleView {
   return {
+    id: row.id,
     slug: row.slug,
     title: row.title,
     standfirst: row.standfirst,

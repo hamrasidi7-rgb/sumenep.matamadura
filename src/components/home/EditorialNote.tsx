@@ -10,7 +10,7 @@ import type { ArticleView } from "@/lib/content";
 type EditorialRubric = { section: Section; name: string; image: MediaAsset };
 type EditorialLatestStory = { article: ArticleView; channelName: string };
 
-/** The single homepage box for SUMENEP's five existing CMS rubrics. */
+/** The single homepage box for SUMENEP's six editorial perspective channels. */
 export function EditorialNote({ rubrics = [] }: { rubrics: EditorialRubric[] }) {
   return (
     <section aria-labelledby="membaca-sumenep-perspektif" className="container-site mt-6 md:mt-8 xl:mt-10">
@@ -39,9 +39,12 @@ export function EditorialNote({ rubrics = [] }: { rubrics: EditorialRubric[] }) 
         </header>
 
         {rubrics.length > 0 && (
-          <ul className="grid grid-cols-2 gap-2.5 md:grid-cols-3 md:gap-4 xl:grid-cols-5">
+          <ul
+            data-perspective-grid=""
+            className="grid grid-cols-2 gap-2.5 md:grid-cols-3 md:gap-4"
+          >
             {rubrics.map(({ section, name, image }) => (
-              <li key={section.slug}>
+              <li key={`${section.kind}-${section.slug}`} data-perspective-channel={section.slug}>
                 <Link
                   href={sectionHref(section)}
                   className="group block h-full rounded-xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#a91d32]"
@@ -49,7 +52,7 @@ export function EditorialNote({ rubrics = [] }: { rubrics: EditorialRubric[] }) 
                   <MediaImage
                     media={image}
                     ratio="16/9"
-                    sizes="(max-width: 767px) 46vw, (max-width: 1279px) 30vw, 20vw"
+                    sizes="(max-width: 767px) 46vw, 31vw"
                     className="w-full rounded-xl shadow-[0_2px_8px_rgb(23_23_23/0.10)] transition duration-200 group-hover:shadow-[0_5px_14px_rgb(23_23_23/0.16)]"
                   />
                   <span className="headline-small mt-2 block text-[#8f1b30] transition-colors group-hover:text-[#c51f3a] md:mt-2.5">
