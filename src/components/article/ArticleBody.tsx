@@ -34,8 +34,9 @@ function List({ ordered, items }: { ordered: boolean; items: ListItem[] }) {
 }
 
 /**
- * Article paragraphs use Literata 17px/19px at 1.70 leading. Editorial headings
- * and quotations use Source Serif 4; captions and interface labels use Source Sans 3.
+ * Article paragraphs use Literata 17px at 1.40 leading (The Guardian reference).
+ * Editorial headings and quotations use Source Serif 4; captions and interface
+ * labels use Source Sans 3.
  */
 export function ArticleBody({
   blocks,

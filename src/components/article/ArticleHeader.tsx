@@ -53,12 +53,12 @@ export function ArticleHeader({
           <Link
             href={sectionHref(article.section)}
             data-article-category=""
-            className="editorial-label link-underline inline-block text-[var(--color-primary)]"
+            className="editorial-label link-underline mb-2 inline-block text-[var(--color-primary)]"
           >
             {article.section.name}
           </Link>
         )}
-        <h1 className="article-title mt-2 text-left">
+        <h1 className="article-title text-left">
           {article.title}
         </h1>
         {article.standfirst && (

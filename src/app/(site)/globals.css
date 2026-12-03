@@ -43,6 +43,19 @@
   --headline-leading-desktop: 1.1; /* master token range 1.10–1.15 (lab used 1.08) */
   --headline-tracking: -0.025em;
 
+  /* Article typography tokens (The Guardian reference) */
+  --article-headline-size-mobile: 28px;
+  --article-headline-size-desktop: 34px;
+  --article-headline-weight: 500;
+  --article-headline-leading: 1.15; /* 32.2px mobile · 39.1px desktop */
+  --article-headline-tracking: normal;
+
+  --article-lead-size-mobile: 17px;
+  --article-lead-size-desktop: 20px;
+  --article-lead-weight: 500;
+  --article-lead-leading: 1.15; /* 19.55px mobile · 23px desktop */
+  --article-lead-tracking: normal;
+
   --secondary-size-mobile: 21px;
   --secondary-size-desktop: 25px;
   --secondary-weight: 500;
@@ -63,12 +76,12 @@
   --lead-tracking: -0.005em;
 
   --body-size-mobile: 17px;
-  --body-size-desktop: 19px;
+  --body-size-desktop: 17px;
   --body-weight: 400;
-  --body-leading: 1.7;
-  --body-tracking: -0.005em;
-  --paragraph-gap-mobile: 18px;
-  --paragraph-gap-desktop: 20px;
+  --body-leading: 1.4; /* 23.8px mobile & desktop */
+  --body-tracking: normal;
+  --paragraph-gap-mobile: 12px;
+  --paragraph-gap-desktop: 12px;
 
   --meta-size-mobile: 12px;
   --meta-size-desktop: 13px;
@@ -185,7 +198,6 @@
     color: var(--color-brand-deep);
     text-decoration-color: currentColor;
   }
-  .article-title,
   .headline-main {
     font-family: var(--font-headline);
     font-weight: var(--headline-weight);
@@ -196,7 +208,19 @@
     max-width: var(--article-measure);
     text-wrap: balance;
   }
-  .article-lead,
+  .article-title {
+    font-family: var(--font-headline);
+    font-weight: var(--article-headline-weight);
+    font-size: var(--article-headline-size-mobile);
+    line-height: var(--article-headline-leading);
+    letter-spacing: var(--article-headline-tracking);
+    color: var(--headline-color);
+    max-width: var(--article-measure);
+    margin-top: 0;
+    margin-bottom: 0;
+    padding-top: 0;
+    text-wrap: balance;
+  }
   .editorial-lead {
     font-family: var(--font-headline);
     font-weight: var(--lead-weight);
@@ -208,7 +232,17 @@
     max-width: var(--lead-measure);
   }
   .article-lead {
-    margin-top: 0.75rem;
+    font-family: var(--font-headline);
+    font-weight: var(--article-lead-weight);
+    font-style: normal;
+    font-size: var(--article-lead-size-mobile);
+    line-height: var(--article-lead-leading);
+    letter-spacing: var(--article-lead-tracking);
+    color: var(--copy-color);
+    max-width: var(--lead-measure);
+    margin-top: 0;
+    margin-bottom: 0;
+    padding-top: 10px;
   }
   .headline-secondary,
   .article-body h2 {
@@ -299,6 +333,7 @@
     line-height: var(--body-leading);
     letter-spacing: var(--body-tracking);
     color: var(--copy-color);
+    text-align: left;
     overflow-wrap: break-word;
     word-break: break-word;
     width: 100%;
@@ -336,14 +371,21 @@
     .article-caption {
       font-size: var(--caption-size-desktop);
     }
-    .article-title,
     .headline-main {
       font-size: var(--headline-size-desktop);
       line-height: var(--headline-leading-desktop);
     }
-    .article-lead,
+    .article-title {
+      font-size: var(--article-headline-size-desktop);
+      line-height: var(--article-headline-leading);
+      padding-top: 4px;
+    }
     .editorial-lead {
       font-size: var(--lead-size-desktop);
+    }
+    .article-lead {
+      font-size: var(--article-lead-size-desktop);
+      line-height: var(--article-lead-leading);
     }
     .headline-secondary,
     .article-body h2 {
