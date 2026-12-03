@@ -949,7 +949,12 @@ function TagsInput({ tags, onChange, disabled }: { tags: string[]; onChange: (ta
 function HeroPanel({ heroId, onChange, disabled, error }: { heroId: string; onChange: (id: string) => void; disabled?: boolean; error?: string }) {
   const { media, pick, remember } = useMedia();
   const hero = heroId ? media[heroId] : undefined;
-  const [meta, setMeta] = useState({ alt: hero?.alt ?? "", caption: hero?.caption ?? "", credit: hero?.credit ?? "" });
+  const [meta, setMeta] = useState({
+    title: hero?.title ?? "",
+    alt: hero?.alt ?? "",
+    caption: hero?.caption ?? "",
+    credit: hero?.credit ?? "",
+  });
   const [state, setState] = useState<"" | "saving" | "saved" | "error">("");
   const [cropping, setCropping] = useState(false);
   const [cropBusy, setCropBusy] = useState(false);
@@ -957,11 +962,15 @@ function HeroPanel({ heroId, onChange, disabled, error }: { heroId: string; onCh
   const [focal, setFocal] = useState({ focalX: 50, focalY: 50 });
 
   useEffect(() => {
-    setMeta({ alt: hero?.alt ?? "", caption: hero?.caption ?? "", credit: hero?.credit ?? "" });
+    setMeta({
+      title: hero?.title ?? "",
+      alt: hero?.alt ?? "",
+      caption: hero?.caption ?? "",
+      credit: hero?.credit ?? "",
+    });
     setCropping(false);
     setFocal({ focalX: 50, focalY: 50 });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [heroId]);
+  }, [heroId, hero?.title, hero?.alt, hero?.caption, hero?.credit]);
 
   async function choose() {
     setCropFeedback(null);
@@ -1005,7 +1014,12 @@ function HeroPanel({ heroId, onChange, disabled, error }: { heroId: string; onCh
   }
 
   async function saveMeta() {
-    if (!hero || (meta.alt === hero.alt && meta.caption === hero.caption && meta.credit === hero.credit)) return;
+    if (
+      !hero ||
+      (meta.title === hero.title && meta.alt === hero.alt && meta.caption === hero.caption && meta.credit === hero.credit)
+    ) {
+      return;
+    }
     setState("saving");
     try {
       const result = await updateMediaMetaAction(hero.id, meta);

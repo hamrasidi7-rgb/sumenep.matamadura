@@ -91,6 +91,14 @@ export async function POST(request: Request) {
   if (folderId && !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(folderId)) {
     return jsonResponse({ error: "Folder media tidak valid." }, 422);
   }
+  const title = text("title").trim();
+  const requireTitle = text("requireTitle").trim() === "1";
+  if (requireTitle && !title) {
+    return jsonResponse({ error: "Nama/Judul Foto wajib diisi." }, 422);
+  }
+  if (title.length > 255) {
+    return jsonResponse({ error: "Nama/Judul Foto maksimal 255 karakter." }, 422);
+  }
   const preset = text("preset").trim() === "featured" ? "featured" : "default";
   const focalX = clampFocal(text("focalX"));
   const focalY = clampFocal(text("focalY"));
@@ -98,7 +106,7 @@ export async function POST(request: Request) {
     const result = await uploadImage(
       getDb(),
       { name: file.name, bytes: Buffer.from(await file.arrayBuffer()) },
-      { alt: text("alt"), caption: text("caption"), credit: text("credit"), folderId },
+      { title: title || undefined, alt: text("alt"), caption: text("caption"), credit: text("credit"), folderId },
       { adminId: guard.session.admin.id, ip: guard.ip, userAgent: guard.userAgent },
       undefined,
       preset === "featured" ? { preset: "featured", focalX, focalY } : {},

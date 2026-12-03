@@ -297,6 +297,8 @@ model Media {
   /// Key of the stored file, "YYYY/MM/<16 hex>.webp".
   storageKey   String   @unique @map("storage_key") @db.VarChar(128)
   originalName String   @map("original_name") @db.VarChar(255)
+  /// Editorial title for Media Library display (nullable for legacy photos).
+  title        String?  @db.VarChar(255)
   mimeType     String   @map("mime_type") @db.VarChar(100)
   sizeBytes    Int      @map("size_bytes")
   width        Int?

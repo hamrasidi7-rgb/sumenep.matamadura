@@ -9,6 +9,13 @@ import {
   parseMediaQuery,
   summarizeMediaUsage,
 } from "@/server/media/library";
+import {
+  formatMediaInUseError,
+  mediaDisplayTitle,
+  mediaMetaSchema,
+  toMediaAsset,
+  toMediaDto,
+} from "@/server/media/service";
 
 describe("media library helpers (Fase 5)", () => {
   test("parseMediaQuery applies defaults and accepts only safe filters", () => {
@@ -93,5 +100,46 @@ describe("media library helpers (Fase 5)", () => {
     assert.equal(folderNameSchema.safeParse({ name: "   " }).success, false);
     assert.equal(folderNameSchema.safeParse({ name: "a".repeat(101) }).success, false);
     assert.equal(folderNameSchema.safeParse({ name: "Liputan Laut" }).success, true);
+  });
+
+  test("media title metadata, display fallback, and in-use delete error message", () => {
+    assert.equal(mediaDisplayTitle({ title: "Rapat Paripurna", originalName: "IMG_001.jpg", alt: "" }), "Rapat Paripurna");
+    assert.equal(mediaDisplayTitle({ title: "", originalName: "IMG_001.jpg", alt: "Alt lama" }), "IMG_001.jpg");
+    assert.equal(mediaDisplayTitle({ title: null, originalName: "", alt: "Alt saja" }), "Alt saja");
+
+    const parsed = mediaMetaSchema.parse({
+      title: "  Dermaga Kalianget  ",
+      alt: "  Kapal bersandar  ",
+      caption: "Suasana pagi",
+      credit: "Foto: Redaksi",
+    });
+    assert.equal(parsed.title, "Dermaga Kalianget");
+    assert.equal(parsed.alt, "Kapal bersandar");
+
+    const dto = toMediaDto({
+      id: "11111111-1111-4111-8111-111111111111",
+      storageKey: "2026/12/0123456789abcdef.webp",
+      originalName: "IMG_999.jpg",
+      title: "Pelabuhan Kalianget",
+      width: 1200,
+      height: 750,
+      alt: "",
+      caption: "Pagi di dermaga",
+      credit: "Foto: Redaksi",
+      folderId: null,
+    });
+    assert.equal(dto.title, "Pelabuhan Kalianget");
+    assert.equal(dto.originalName, "IMG_999.jpg");
+    const asset = toMediaAsset(dto);
+    assert.equal(asset.alt, "Pelabuhan Kalianget");
+    assert.equal(asset.caption, "Pagi di dermaga");
+    assert.equal(asset.credit, "Foto: Redaksi");
+
+    const msg = formatMediaInUseError(
+      [{ kind: "Gambar utama", label: "Berita Dermaga", href: "/admin/artikel/a1" }],
+      1,
+    );
+    assert.match(msg, /Berita Dermaga/);
+    assert.match(msg, /Gambar utama/);
   });
 });

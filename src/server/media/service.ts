@@ -38,6 +38,7 @@ export class MediaError extends Error {
 }
 
 export const mediaMetaSchema = z.object({
+  title: z.string().trim().max(255).optional(),
   alt: z.string().trim().max(500).default(""),
   caption: z.string().trim().max(500).default(""),
   credit: z.string().trim().max(200).default(""),
@@ -47,15 +48,104 @@ export type MediaMeta = z.input<typeof mediaMetaSchema>;
 
 export const mediaUrl = (key: string) => buildMediaUrl(key);
 
+export interface MediaUsageRef {
+  kind: "Gambar utama" | "Gambar OG" | "Isi/Galeri" | "Avatar penulis" | "OG situs";
+  label: string;
+  href?: string;
+}
+
 export interface MediaDto {
   id: string;
   src: string;
   width: number;
   height: number;
+  title?: string;
+  originalName?: string;
   alt: string;
   caption: string;
   credit: string;
   folderId: string | null;
+  usages?: MediaUsageRef[];
+  totalUsages?: number;
+}
+
+export function mediaDisplayTitle(media: {
+  title?: string | null;
+  originalName?: string | null;
+  alt?: string | null;
+}): string {
+  return media.title?.trim() || media.originalName?.trim() || media.alt?.trim() || "Tanpa judul";
+}
+
+export const mediaUsageInclude = {
+  heroOf: { select: { id: true, title: true }, take: 10 },
+  ogOf: { select: { id: true, title: true }, take: 10 },
+  usages: { select: { article: { select: { id: true, title: true } } }, take: 10 },
+  authorAvatars: { select: { id: true, name: true }, take: 10 },
+  siteDefaultOg: { select: { id: true }, take: 1 },
+  _count: { select: { heroOf: true, ogOf: true, usages: true, authorAvatars: true, siteDefaultOg: true } },
+} satisfies Prisma.MediaInclude;
+
+export type MediaUsageInput = {
+  heroOf: { id: string; title: string }[];
+  ogOf: { id: string; title: string }[];
+  usages: { article: { id: string; title: string } }[];
+  authorAvatars: { id: string; name: string }[];
+  siteDefaultOg: { id: number }[];
+  _count: {
+    heroOf: number;
+    ogOf: number;
+    usages: number;
+    authorAvatars: number;
+    siteDefaultOg: number;
+  };
+};
+
+export function summarizeMediaUsage(row: MediaUsageInput): { usages: MediaUsageRef[]; totalUsages: number } {
+  const refs: MediaUsageRef[] = [];
+  const seen = new Set<string>();
+  const pushUnique = (ref: MediaUsageRef, key: string) => {
+    if (seen.has(key)) return;
+    seen.add(key);
+    refs.push(ref);
+  };
+
+  for (const a of row.heroOf) {
+    pushUnique({ kind: "Gambar utama", label: a.title, href: `/admin/artikel/${a.id}` }, `hero:${a.id}`);
+  }
+  for (const a of row.ogOf) {
+    pushUnique({ kind: "Gambar OG", label: a.title, href: `/admin/artikel/${a.id}` }, `og:${a.id}`);
+  }
+  for (const u of row.usages) {
+    pushUnique({ kind: "Isi/Galeri", label: u.article.title, href: `/admin/artikel/${u.article.id}` }, `body:${u.article.id}`);
+  }
+  for (const author of row.authorAvatars) {
+    pushUnique({ kind: "Avatar penulis", label: author.name, href: "/admin/penulis" }, `author:${author.id}`);
+  }
+  if (row.siteDefaultOg.length > 0) {
+    pushUnique({ kind: "OG situs", label: "Gambar share bawaan portal", href: "/admin/pengaturan" }, "site:og");
+  }
+
+  const totalUsages =
+    row._count.heroOf +
+    row._count.ogOf +
+    row._count.usages +
+    row._count.authorAvatars +
+    row._count.siteDefaultOg;
+
+  return { usages: refs, totalUsages };
+}
+
+export function formatMediaInUseError(usages: readonly MediaUsageRef[], totalUsages: number): string {
+  if (usages.length === 0) {
+    return "Gambar masih dipakai (artikel, penulis, atau pengaturan situs). Lepaskan dulu sebelum menghapus.";
+  }
+  const preview = usages
+    .slice(0, 3)
+    .map((u) => `${u.kind}: "${u.label}"`)
+    .join(", ");
+  const more = totalUsages > 3 ? ` dan ${totalUsages - 3} referensi lainnya` : "";
+  return `Foto tidak dapat dihapus karena masih digunakan pada ${preview}${more}. Lepaskan foto dari konten tersebut terlebih dahulu.`;
 }
 
 export interface ProcessImageOptions {
@@ -66,6 +156,8 @@ export interface ProcessImageOptions {
 
 export function toMediaDto(
   media: Pick<Media, "id" | "storageKey" | "width" | "height" | "alt" | "caption" | "credit"> & {
+    title?: string | null;
+    originalName?: string;
     folderId?: string | null;
   },
 ): MediaDto {
@@ -74,6 +166,8 @@ export function toMediaDto(
     src: mediaUrl(media.storageKey),
     width: media.width ?? FEATURED_IMAGE_WIDTH,
     height: media.height ?? FEATURED_IMAGE_HEIGHT,
+    title: media.title ?? "",
+    originalName: media.originalName ?? "",
     alt: media.alt,
     caption: media.caption ?? "",
     credit: media.credit ?? "",
@@ -89,7 +183,7 @@ export function toMediaAsset(media: MediaDto, override: { alt?: string; caption?
     src: media.src,
     width: media.width,
     height: media.height,
-    alt: override.alt?.trim() || media.alt,
+    alt: override.alt?.trim() || media.alt || media.title || "",
     ...(caption ? { caption } : {}),
     ...(credit ? { credit } : {}),
     fullSrc: media.src,
@@ -192,6 +286,7 @@ export async function uploadImage(
         data: {
           storageKey: key,
           originalName: safeOriginalName(file.name),
+          title: fields.title ? fields.title : null,
           mimeType: "image/webp",
           sizeBytes: processed.data.length,
           width: processed.width,
@@ -209,11 +304,12 @@ export async function uploadImage(
         action: "media.upload",
         entityType: "media",
         entityId: created.id,
-        summary: `Gambar diunggah: ${created.originalName}`,
+        summary: `Gambar diunggah: ${created.title || created.originalName}`,
         meta: {
           width: processed.width,
           height: processed.height,
           bytes: processed.data.length,
+          ...(created.title ? { title: created.title } : {}),
           ...(featured ? { preset: "featured", focalX, focalY } : {}),
           ...(fields.folderId ? { folderId: fields.folderId } : {}),
         },
@@ -251,6 +347,7 @@ export async function cropExistingMediaToFeatured(
     db,
     { name: source.originalName, bytes },
     {
+      title: source.title ?? "",
       alt: source.alt,
       caption: source.caption ?? "",
       credit: source.credit ?? "",
@@ -278,6 +375,7 @@ export async function updateMediaMeta(
     const media = await tx.media.update({
       where: { id },
       data: {
+        ...(fields.title !== undefined ? { title: fields.title || null } : {}),
         alt: fields.alt,
         caption: fields.caption || null,
         credit: fields.credit || null,
@@ -290,8 +388,11 @@ export async function updateMediaMeta(
       action: "media.update",
       entityType: "media",
       entityId: id,
-      summary: "Keterangan gambar diubah.",
-      meta: fields.folderId !== undefined ? { folderId: fields.folderId } : {},
+      summary: `Keterangan gambar diubah: ${media.title || media.originalName}`,
+      meta: {
+        ...(fields.title !== undefined ? { title: fields.title || null } : {}),
+        ...(fields.folderId !== undefined ? { folderId: fields.folderId } : {}),
+      },
       ip: actor.ip,
       userAgent: actor.userAgent,
     });
@@ -299,25 +400,41 @@ export async function updateMediaMeta(
   });
 }
 
-export type DeleteMediaResult = { ok: true; storageKey: string } | { ok: false; status: 404 | 409; error: string };
+export type DeleteMediaResult =
+  | { ok: true; storageKey: string }
+  | { ok: false; status: 404 | 409; error: string; usages?: MediaUsageRef[] };
 
 /**
- * Deletes an image: the database row first (foreign keys refuse an image that
- * is still used as a featured/OG image, in an article body or gallery, as an
- * author photo or the site's default share image), then the file. A file that
- * cannot be removed is only logged: an orphan file is harmless, a row without
- * its file is not.
+ * Deletes an image safely:
+ * 1. Explicitly inspects all 5 content references (featured image, OG image,
+ *    article body/gallery, author avatar, site default OG) and refuses with
+ *    409 + detailed usage list if still in use.
+ * 2. Database foreign keys (ON DELETE RESTRICT) also enforce referential
+ *    integrity against concurrent writes.
+ * 3. Physical storage file is only removed after verifying no other DB row
+ *    references the same storageKey.
  */
 export async function deleteMedia(
   db: PrismaClient,
   id: string,
   actor: { adminId: number; ip?: string | null; userAgent?: string | null },
 ): Promise<DeleteMediaResult> {
-  let media: Media | null;
+  type TxOutcome =
+    | { kind: "not-found" }
+    | { kind: "in-use"; usages: MediaUsageRef[]; totalUsages: number }
+    | { kind: "deleted"; media: Media };
+
+  let outcome: TxOutcome;
   try {
-    media = await db.$transaction(async (tx) => {
-      const row = await tx.media.findUnique({ where: { id } });
-      if (!row) return null;
+    outcome = await db.$transaction(async (tx): Promise<TxOutcome> => {
+      const row = await tx.media.findUnique({ where: { id }, include: mediaUsageInclude });
+      if (!row) return { kind: "not-found" };
+
+      const { usages, totalUsages } = summarizeMediaUsage(row);
+      if (totalUsages > 0) {
+        return { kind: "in-use", usages, totalUsages };
+      }
+
       await tx.media.delete({ where: { id } });
       await logActivity(tx, {
         actor: "ADMIN",
@@ -325,24 +442,47 @@ export async function deleteMedia(
         action: "media.delete",
         entityType: "media",
         entityId: id,
-        summary: `Gambar dihapus: ${row.originalName}`,
-        meta: { storageKey: row.storageKey, sha256: row.sha256 },
+        summary: `Gambar dihapus: ${row.title || row.originalName}`,
+        meta: { storageKey: row.storageKey, sha256: row.sha256, originalName: row.originalName },
         ip: actor.ip,
         userAgent: actor.userAgent,
       });
-      return row;
+      return { kind: "deleted", media: row };
     });
   } catch (error) {
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2003") {
-      return { ok: false, status: 409, error: "Gambar masih dipakai (artikel, penulis, atau pengaturan situs). Lepaskan dulu sebelum menghapus." };
+      const row = await db.media.findUnique({ where: { id }, include: mediaUsageInclude }).catch(() => null);
+      const summary = row ? summarizeMediaUsage(row) : { usages: [], totalUsages: 0 };
+      return {
+        ok: false,
+        status: 409,
+        error: formatMediaInUseError(summary.usages, summary.totalUsages),
+        usages: summary.usages,
+      };
     }
     throw error;
   }
-  if (!media) return { ok: false, status: 404, error: "Gambar tidak ditemukan." };
-  const key = media.storageKey;
-  await getMediaStorage()
-    .remove(key)
-    .catch((error: unknown) => console.warn(`[media] berkas ${key} tidak terhapus: ${error instanceof Error ? error.message : String(error)}`));
+
+  if (outcome.kind === "not-found") {
+    return { ok: false, status: 404, error: "Gambar tidak ditemukan." };
+  }
+  if (outcome.kind === "in-use") {
+    return {
+      ok: false,
+      status: 409,
+      error: formatMediaInUseError(outcome.usages, outcome.totalUsages),
+      usages: outcome.usages,
+    };
+  }
+
+  const key = outcome.media.storageKey;
+  // Extra guard: never remove physical file if any other DB row references the same storageKey.
+  const stillReferenced = await db.media.count({ where: { storageKey: key } });
+  if (stillReferenced === 0) {
+    await getMediaStorage()
+      .remove(key)
+      .catch((error: unknown) => console.warn(`[media] berkas ${key} tidak terhapus: ${error instanceof Error ? error.message : String(error)}`));
+  }
   return { ok: true, storageKey: key };
 }
 
@@ -363,7 +503,15 @@ export async function recentMedia(
   const conditions: Prisma.MediaWhereInput[] = [];
   if (q) {
     // Case-insensitive: the columns use the utf8mb4_unicode_ci collation.
-    conditions.push({ OR: [{ alt: { contains: q } }, { caption: { contains: q } }, { originalName: { contains: q } }] });
+    conditions.push({
+      OR: [
+        { title: { contains: q } },
+        { alt: { contains: q } },
+        { caption: { contains: q } },
+        { credit: { contains: q } },
+        { originalName: { contains: q } },
+      ],
+    });
   }
   const cleanFolder = folder?.trim() ?? "";
   if (cleanFolder === "none" || cleanFolder === "tanpa-folder") {
@@ -372,8 +520,20 @@ export async function recentMedia(
     conditions.push({ folderId: cleanFolder });
   }
   const where: Prisma.MediaWhereInput = conditions.length > 0 ? { AND: conditions } : {};
-  const rows = await db.media.findMany({ where, orderBy: { createdAt: "desc" }, take: Math.min(Math.max(limit, 1), 60) });
-  return rows.map(toMediaDto);
+  const rows = await db.media.findMany({
+    where,
+    orderBy: { createdAt: "desc" },
+    take: Math.min(Math.max(limit, 1), 60),
+    include: mediaUsageInclude,
+  });
+  return rows.map((row) => {
+    const { usages, totalUsages } = summarizeMediaUsage(row);
+    return {
+      ...toMediaDto(row),
+      usages,
+      totalUsages,
+    };
+  });
 }
 
 export async function mediaByIds(db: PrismaClient | Prisma.TransactionClient, ids: string[]): Promise<Map<string, MediaDto>> {

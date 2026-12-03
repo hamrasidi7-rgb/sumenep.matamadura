@@ -1,6 +1,6 @@
 "use client";
 
-import { Check } from "lucide-react";
+import { Check, Trash2 } from "lucide-react";
 
 // Shared thumbnail grid used by the Media Library page and the photo picker.
 
@@ -10,7 +10,11 @@ export interface MediaThumb {
   alt: string;
   width: number;
   height: number;
-  /** Text under the thumbnail (file name in the library, alt in the picker). */
+  /** Primary identity shown under the thumbnail (photo title, falling back to original filename). */
+  title?: string;
+  /** Secondary subtle text under the primary title (e.g. original filename). */
+  subtitle?: string;
+  /** Legacy fallback label if title is not supplied. */
   label?: string;
   /** Small overlay in the top-left corner (e.g. usage badge). */
   badge?: React.ReactNode;
@@ -21,6 +25,7 @@ export function MediaThumbGrid({
   selectedIds,
   onSelect,
   onActivate,
+  onDelete,
   aspect = "square",
   dense = false,
 }: {
@@ -29,6 +34,8 @@ export function MediaThumbGrid({
   onSelect: (id: string) => void;
   /** Double-click / Enter shortcut (e.g. "use this photo now"). */
   onActivate?: (id: string) => void;
+  /** Opens delete confirmation / usage-check dialog for the thumbnail. */
+  onDelete?: (id: string) => void;
   aspect?: "square" | "featured";
   dense?: boolean;
 }) {
@@ -40,16 +47,17 @@ export function MediaThumbGrid({
     >
       {items.map((item) => {
         const selected = selectedIds.includes(item.id);
-        const name = [item.alt, item.label].filter(Boolean).join(" · ") || `Foto ${item.width}×${item.height}`;
+        const primaryLabel = item.title?.trim() || item.label?.trim() || item.alt?.trim() || `Foto ${item.width}×${item.height}`;
+        const ariaName = [primaryLabel, item.subtitle].filter(Boolean).join(" · ");
         return (
-          <li key={item.id} className="min-w-0">
+          <li key={item.id} className="group/card relative min-w-0">
             <button
               type="button"
               onClick={() => onSelect(item.id)}
               onDoubleClick={onActivate ? () => onActivate(item.id) : undefined}
               aria-pressed={selected}
-              aria-label={name}
-              title={item.label || item.alt || undefined}
+              aria-label={ariaName}
+              title={ariaName}
               className="group block w-full text-left"
             >
               <span
@@ -66,15 +74,36 @@ export function MediaThumbGrid({
                 />
                 {item.badge && <span className="absolute top-1.5 left-1.5">{item.badge}</span>}
                 {selected && (
-                  <span className="absolute top-1.5 right-1.5 flex size-6 items-center justify-center rounded-full bg-brand text-white shadow">
+                  <span
+                    className={`absolute bottom-1.5 right-1.5 flex size-6 items-center justify-center rounded-full bg-brand text-white shadow`}
+                  >
                     <Check className="size-3.5" aria-hidden />
                   </span>
                 )}
               </span>
-              <span className="mt-1.5 block truncate px-0.5 text-xs text-muted group-hover:text-ink">
-                {item.label || item.alt || "Tanpa keterangan"}
+              <span className="mt-1.5 block truncate px-0.5 text-xs font-medium text-ink">
+                {primaryLabel}
               </span>
+              {item.subtitle && item.subtitle !== primaryLabel && (
+                <span className="block truncate px-0.5 text-[11px] text-muted" title={item.subtitle}>
+                  {item.subtitle}
+                </span>
+              )}
             </button>
+            {onDelete && (
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onDelete(item.id);
+                }}
+                aria-label={`Hapus foto ${primaryLabel}`}
+                title="Hapus foto"
+                className="absolute top-1.5 right-1.5 z-10 flex size-7 items-center justify-center rounded-md bg-ink/75 text-white shadow-sm backdrop-blur-sm transition-colors hover:bg-brand-deep focus-visible:bg-brand-deep focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand"
+              >
+                <Trash2 className="size-3.5" aria-hidden />
+              </button>
+            )}
           </li>
         );
       })}

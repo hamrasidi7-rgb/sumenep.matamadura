@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Copy, FolderCog, Pencil, Plus, Search, Trash2, X } from "lucide-react";
+import { AlertTriangle, Check, Copy, FolderCog, Pencil, Plus, Search, Trash2, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
@@ -26,6 +26,7 @@ import type {
   MediaLibraryItem,
   MediaLibraryQuery,
   MediaUsageFilter,
+  MediaUsageRef,
 } from "@/server/media/library";
 
 // Media Library (/admin/media): visual-first thumbnail gallery.
@@ -80,12 +81,17 @@ export function MediaLibraryClient({
   // ── Upload ──────────────────────────────────────────────────────────────
   const [uploadOpen, setUploadOpen] = useState(data.stats.totalCount === 0);
   const [uploadFolderId, setUploadFolderId] = useState(currentFolderId);
+  const [uploadTitle, setUploadTitle] = useState("");
   const queue = useUploadQueue({
     folderId: uploadFolderId || null,
+    title: uploadTitle,
     onBatchDone: (summary) => {
       const msg = batchMessage(summary);
       if (msg) setNotice(msg);
-      if (summary.uploaded.length > 0) router.refresh();
+      if (summary.uploaded.length > 0) {
+        setUploadTitle("");
+        router.refresh();
+      }
     },
   });
 
@@ -94,12 +100,17 @@ export function MediaLibraryClient({
   // ── Detail ──────────────────────────────────────────────────────────────
   const [detailId, setDetailId] = useState<string | null>(null);
   const detail: MediaLibraryItem | null = data.items.find((item) => item.id === detailId) ?? null;
-  const [editMeta, setEditMeta] = useState<MediaMetaValue>({ alt: "", caption: "", credit: "" });
+  const [editMeta, setEditMeta] = useState<MediaMetaValue>({ title: "", alt: "", caption: "", credit: "" });
   const [editFolderId, setEditFolderId] = useState("");
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
-    setEditMeta({ alt: detail?.alt ?? "", caption: detail?.caption ?? "", credit: detail?.credit ?? "" });
+    setEditMeta({
+      title: detail?.title ?? "",
+      alt: detail?.alt ?? "",
+      caption: detail?.caption ?? "",
+      credit: detail?.credit ?? "",
+    });
     setEditFolderId(detail?.folderId ?? "");
     setCopied(false);
   }, [detail]);
@@ -122,6 +133,7 @@ export function MediaLibraryClient({
 
   // ── Folders / delete ───────────────────────────────────────────────────
   const [deleteTarget, setDeleteTarget] = useState<MediaLibraryItem | null>(null);
+  const [deleteBlockedUsages, setDeleteBlockedUsages] = useState<MediaUsageRef[]>([]);
   const [folderPanelOpen, setFolderPanelOpen] = useState(false);
   const [newFolderName, setNewFolderName] = useState("");
   const [editingFolder, setEditingFolder] = useState<MediaFolderSummary | null>(null);
@@ -142,6 +154,7 @@ export function MediaLibraryClient({
     setNotice(null);
     startTransition(async () => {
       const res = await updateMediaMetaAction(detail.id, {
+        title: editMeta.title,
         alt: editMeta.alt,
         caption: editMeta.caption,
         credit: editMeta.credit,
@@ -151,9 +164,14 @@ export function MediaLibraryClient({
         setNotice({ tone: "error", message: res.error });
         return;
       }
-      setNotice({ tone: "success", message: "Keterangan dan folder gambar diperbarui." });
+      setNotice({ tone: "success", message: "Metadata dan folder gambar diperbarui." });
       router.refresh();
     });
+  }
+
+  function openDeleteTarget(item: MediaLibraryItem) {
+    setDeleteBlockedUsages(item.usages);
+    setDeleteTarget(item);
   }
 
   function confirmDeleteMedia() {
@@ -162,13 +180,19 @@ export function MediaLibraryClient({
     setNotice(null);
     startTransition(async () => {
       const res = await deleteMediaAction(target.id);
-      setDeleteTarget(null);
       if (!res.ok) {
+        if (res.usages && res.usages.length > 0) {
+          setDeleteBlockedUsages(res.usages);
+        } else {
+          setDeleteTarget(null);
+        }
         setNotice({ tone: "error", message: res.error });
         return;
       }
+      setDeleteTarget(null);
+      setDeleteBlockedUsages([]);
       setDetailId((prev) => (prev === target.id ? null : prev));
-      setNotice({ tone: "success", message: `Gambar "${target.originalName}" dihapus permanen.` });
+      setNotice({ tone: "success", message: `Gambar "${target.title || target.originalName}" dihapus permanen.` });
       router.refresh();
     });
   }
@@ -288,24 +312,36 @@ export function MediaLibraryClient({
               </button>
             )}
           </div>
-          {data.folders.length > 0 && (
-            <label className="flex flex-wrap items-center gap-2 text-xs text-muted">
-              Simpan ke folder
-              <select
-                value={uploadFolderId}
-                onChange={(e) => setUploadFolderId(e.target.value)}
-                className="admin-input min-h-8 w-auto py-0 text-xs"
-                aria-label="Folder tujuan unggahan"
-              >
-                <option value="">Tanpa folder</option>
-                {data.folders.map((folder) => (
-                  <option key={folder.id} value={folder.id}>
-                    {folder.name}
-                  </option>
-                ))}
-              </select>
+          <div className="flex flex-wrap items-center gap-3">
+            <label className="flex min-w-0 flex-1 items-center gap-2 text-xs text-muted sm:max-w-md">
+              <span className="shrink-0 font-semibold text-ink">Judul foto</span>
+              <input
+                value={uploadTitle}
+                onChange={(e) => setUploadTitle(e.target.value)}
+                maxLength={255}
+                placeholder="Nama/Judul Foto untuk unggahan tunggal (opsional)"
+                className="admin-input min-h-8 flex-1 py-0 text-xs"
+              />
             </label>
-          )}
+            {data.folders.length > 0 && (
+              <label className="flex flex-wrap items-center gap-2 text-xs text-muted">
+                Simpan ke folder
+                <select
+                  value={uploadFolderId}
+                  onChange={(e) => setUploadFolderId(e.target.value)}
+                  className="admin-input min-h-8 w-auto py-0 text-xs"
+                  aria-label="Folder tujuan unggahan"
+                >
+                  <option value="">Tanpa folder</option>
+                  {data.folders.map((folder) => (
+                    <option key={folder.id} value={folder.id}>
+                      {folder.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+          </div>
           <UploadQueueList items={queue.items} busy={queue.busy} onClear={queue.clear} />
         </section>
       )}
@@ -322,7 +358,7 @@ export function MediaLibraryClient({
               type="search"
               name="q"
               defaultValue={data.query.q}
-              placeholder="Cari nama file…"
+              placeholder="Cari judul foto atau nama file…"
               className="admin-input min-h-10 w-full pl-9 text-sm"
             />
           </label>
@@ -484,7 +520,8 @@ export function MediaLibraryClient({
         <MediaThumbGrid
           items={data.items.map((item) => ({
             ...item,
-            label: item.originalName,
+            title: item.title || item.originalName,
+            subtitle: item.title ? item.originalName : undefined,
             badge:
               item.totalUsages > 0 ? (
                 <span className="rounded bg-ink/70 px-1.5 py-0.5 text-[10px] font-semibold text-white backdrop-blur-sm">
@@ -494,6 +531,10 @@ export function MediaLibraryClient({
           }))}
           selectedIds={detailId ? [detailId] : []}
           onSelect={setDetailId}
+          onDelete={(id) => {
+            const target = data.items.find((item) => item.id === id);
+            if (target) openDeleteTarget(target);
+          }}
         />
       )}
 
@@ -522,8 +563,11 @@ export function MediaLibraryClient({
             <aside className="flex w-full min-w-0 flex-col overflow-y-auto md:w-[22rem] md:shrink-0">
               <div className="flex items-start justify-between gap-2 border-b border-line px-4 py-3">
                 <div className="min-w-0">
-                  <p className="truncate font-semibold text-ink" title={detail.originalName}>
-                    {detail.originalName}
+                  <p className="truncate font-semibold text-ink" title={detail.title || detail.originalName}>
+                    {detail.title || detail.originalName}
+                  </p>
+                  <p className="truncate text-xs text-muted" title={detail.originalName}>
+                    File asli: {detail.originalName}
                   </p>
                   <p className="text-xs text-muted tabular-nums">
                     {detail.width} × {detail.height} px · {formatBytes(detail.sizeBytes)}
@@ -568,9 +612,10 @@ export function MediaLibraryClient({
                   folderId={editFolderId}
                   onFolderChange={setEditFolderId}
                   disabled={pending}
+                  defaultOpen
                   footer={
                     <button type="button" onClick={handleSaveMeta} disabled={pending} className="admin-button min-h-10 w-full">
-                      Simpan keterangan
+                      Simpan metadata
                     </button>
                   }
                 />
@@ -599,12 +644,12 @@ export function MediaLibraryClient({
 
                 <button
                   type="button"
-                  disabled={pending || detail.totalUsages > 0}
-                  onClick={() => setDeleteTarget(detail)}
+                  disabled={pending}
+                  onClick={() => openDeleteTarget(detail)}
                   className="inline-flex items-center gap-1.5 text-xs font-semibold text-brand-deep hover:underline disabled:cursor-not-allowed disabled:text-muted disabled:no-underline"
                 >
                   <Trash2 className="size-3.5" aria-hidden />
-                  {detail.totalUsages > 0 ? "Terkunci (masih dipakai)" : "Hapus permanen"}
+                  {detail.totalUsages > 0 ? "Hapus foto (sedang dipakai)" : "Hapus permanen"}
                 </button>
               </div>
             </aside>
@@ -612,38 +657,86 @@ export function MediaLibraryClient({
         </div>
       )}
 
-      {/* Delete confirmation */}
-      {deleteTarget && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="hapus-media-title"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-ink/50 p-4"
-        >
-          <div className="w-full max-w-md space-y-4 rounded-xl border border-line bg-paper p-5 shadow-xl">
-            <h2 id="hapus-media-title" className="font-display text-lg font-semibold text-ink">
-              Hapus gambar secara permanen?
-            </h2>
-            <p className="text-sm text-muted">
-              Gambar <span className="font-semibold text-ink">{deleteTarget.originalName}</span> (
-              {formatBytes(deleteTarget.sizeBytes)}) akan dihapus permanen dari database dan disk penyimpanan. Tindakan ini tidak bisa dibatalkan.
-            </p>
-            <div className="flex flex-wrap justify-end gap-2">
-              <button type="button" disabled={pending} onClick={() => setDeleteTarget(null)} className="admin-button-quiet">
-                Batal
-              </button>
-              <button
-                type="button"
-                disabled={pending}
-                onClick={confirmDeleteMedia}
-                className="admin-button bg-brand-deep hover:bg-brand"
-              >
-                {pending ? "Menghapus…" : "Ya, hapus permanen"}
-              </button>
+      {/* Delete confirmation / usage-guard dialog */}
+      {deleteTarget && (() => {
+        const activeUsages = deleteBlockedUsages.length > 0 ? deleteBlockedUsages : deleteTarget.usages;
+        const inUse = deleteTarget.totalUsages > 0 || activeUsages.length > 0;
+        const displayName = deleteTarget.title || deleteTarget.originalName;
+        return (
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="hapus-media-title"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-ink/50 p-4"
+            onMouseDown={(e) => {
+              if (e.target === e.currentTarget && !pending) setDeleteTarget(null);
+            }}
+          >
+            <div className="w-full max-w-md space-y-4 rounded-xl border border-line bg-paper p-5 shadow-xl">
+              {inUse ? (
+                <>
+                  <div className="flex items-start gap-2.5">
+                    <AlertTriangle className="mt-0.5 size-5 shrink-0 text-amber-600" aria-hidden />
+                    <div>
+                      <h2 id="hapus-media-title" className="font-display text-lg font-semibold text-ink">
+                        Foto tidak dapat dihapus
+                      </h2>
+                      <p className="mt-1 text-sm text-muted">
+                        Foto <span className="font-semibold text-ink">{displayName}</span> masih digunakan oleh konten berikut:
+                      </p>
+                    </div>
+                  </div>
+                  <ul className="max-h-48 space-y-1.5 overflow-y-auto text-xs">
+                    {activeUsages.map((u, idx) => (
+                      <li key={`${u.kind}-${idx}`} className="rounded bg-warm px-2.5 py-2">
+                        <span className="font-semibold text-ink">{u.kind}:</span>{" "}
+                        {u.href ? (
+                          <Link href={u.href} className="text-brand underline hover:text-brand-deep">
+                            {u.label}
+                          </Link>
+                        ) : (
+                          <span>{u.label}</span>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                  <p className="text-xs text-muted">
+                    Lepaskan foto dari artikel atau konten di atas terlebih dahulu sebelum menghapus permanen.
+                  </p>
+                  <div className="flex justify-end">
+                    <button type="button" onClick={() => setDeleteTarget(null)} className="admin-button-quiet">
+                      Mengerti
+                    </button>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <h2 id="hapus-media-title" className="font-display text-lg font-semibold text-ink">
+                    Hapus gambar secara permanen?
+                  </h2>
+                  <p className="text-sm text-muted">
+                    Gambar <span className="font-semibold text-ink">{displayName}</span>
+                    {deleteTarget.title ? ` (${deleteTarget.originalName})` : ""} ({formatBytes(deleteTarget.sizeBytes)}) akan dihapus permanen dari database dan disk penyimpanan. Tindakan ini tidak bisa dibatalkan.
+                  </p>
+                  <div className="flex flex-wrap justify-end gap-2">
+                    <button type="button" disabled={pending} onClick={() => setDeleteTarget(null)} className="admin-button-quiet">
+                      Batal
+                    </button>
+                    <button
+                      type="button"
+                      disabled={pending}
+                      onClick={confirmDeleteMedia}
+                      className="admin-button bg-brand-deep hover:bg-brand"
+                    >
+                      {pending ? "Menghapus…" : "Ya, hapus permanen"}
+                    </button>
+                  </div>
+                </>
+              )}
             </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
     </div>
   );
 }

@@ -4,7 +4,15 @@ import { z } from "zod";
 import { clampPage, pageOffset, totalPages } from "@/lib/admin-pagination";
 import { logActivity } from "@/server/activity-log";
 
-import { toMediaDto, type MediaDto } from "./service";
+import {
+  mediaUsageInclude,
+  summarizeMediaUsage,
+  toMediaDto,
+  type MediaDto,
+  type MediaUsageRef,
+} from "./service";
+
+export { summarizeMediaUsage, type MediaUsageRef };
 
 // Layanan Media Library & Folder (/admin/media) untuk Fase 5.
 // Mengadaptasi ringkasan statistik, filter pemakaian/folder, pemeriksaan dependensi
@@ -23,13 +31,8 @@ export interface MediaLibraryQuery {
   page: number;
 }
 
-export interface MediaUsageRef {
-  kind: "Gambar utama" | "Gambar OG" | "Isi/Galeri" | "Avatar penulis" | "OG situs";
-  label: string;
-  href?: string;
-}
-
 export interface MediaLibraryItem extends MediaDto {
+  title: string;
   originalName: string;
   sizeBytes: number;
   sha256Prefix: string;
@@ -115,6 +118,7 @@ export function buildMediaLibraryWhere(query: Pick<MediaLibraryQuery, "q" | "fol
   if (query.q) {
     conditions.push({
       OR: [
+        { title: { contains: query.q } },
         { alt: { contains: query.q } },
         { caption: { contains: query.q } },
         { credit: { contains: query.q } },
@@ -135,64 +139,9 @@ export function buildMediaLibraryWhere(query: Pick<MediaLibraryQuery, "q" | "fol
   return conditions.length > 0 ? { AND: conditions } : {};
 }
 
-type MediaUsageInput = {
-  heroOf: { id: string; title: string }[];
-  ogOf: { id: string; title: string }[];
-  usages: { article: { id: string; title: string } }[];
-  authorAvatars: { id: string; name: string }[];
-  siteDefaultOg: { id: number }[];
-  _count: {
-    heroOf: number;
-    ogOf: number;
-    usages: number;
-    authorAvatars: number;
-    siteDefaultOg: number;
-  };
-};
-
-export function summarizeMediaUsage(row: MediaUsageInput): { usages: MediaUsageRef[]; totalUsages: number } {
-  const refs: MediaUsageRef[] = [];
-  const seen = new Set<string>();
-  const pushUnique = (ref: MediaUsageRef, key: string) => {
-    if (seen.has(key)) return;
-    seen.add(key);
-    refs.push(ref);
-  };
-
-  for (const a of row.heroOf) {
-    pushUnique({ kind: "Gambar utama", label: a.title, href: `/admin/artikel/${a.id}` }, `hero:${a.id}`);
-  }
-  for (const a of row.ogOf) {
-    pushUnique({ kind: "Gambar OG", label: a.title, href: `/admin/artikel/${a.id}` }, `og:${a.id}`);
-  }
-  for (const u of row.usages) {
-    pushUnique({ kind: "Isi/Galeri", label: u.article.title, href: `/admin/artikel/${u.article.id}` }, `body:${u.article.id}`);
-  }
-  for (const author of row.authorAvatars) {
-    pushUnique({ kind: "Avatar penulis", label: author.name, href: "/admin/penulis" }, `author:${author.id}`);
-  }
-  if (row.siteDefaultOg.length > 0) {
-    pushUnique({ kind: "OG situs", label: "Gambar share bawaan portal", href: "/admin/pengaturan" }, "site:og");
-  }
-
-  const totalUsages =
-    row._count.heroOf +
-    row._count.ogOf +
-    row._count.usages +
-    row._count.authorAvatars +
-    row._count.siteDefaultOg;
-
-  return { usages: refs, totalUsages };
-}
-
 const mediaLibraryInclude = {
   folder: { select: { id: true, name: true } },
-  heroOf: { select: { id: true, title: true }, take: 5 },
-  ogOf: { select: { id: true, title: true }, take: 5 },
-  usages: { select: { article: { select: { id: true, title: true } } }, take: 5 },
-  authorAvatars: { select: { id: true, name: true }, take: 5 },
-  siteDefaultOg: { select: { id: true }, take: 1 },
-  _count: { select: { heroOf: true, ogOf: true, usages: true, authorAvatars: true, siteDefaultOg: true } },
+  ...mediaUsageInclude,
 } satisfies Prisma.MediaInclude;
 
 export async function listMediaLibrary(
@@ -244,6 +193,7 @@ export async function listMediaLibrary(
     const { usages, totalUsages } = summarizeMediaUsage(row);
     return {
       ...toMediaDto(row),
+      title: row.title ?? "",
       originalName: row.originalName,
       sizeBytes: row.sizeBytes,
       sha256Prefix: row.sha256.slice(0, 10),

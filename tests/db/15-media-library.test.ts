@@ -6,13 +6,22 @@ import { after, before, describe, test } from "node:test";
 
 import sharp from "sharp";
 
+import { publicArticleView } from "@/server/articles/view";
 import {
   createMediaFolder,
   deleteMediaFolder,
   listMediaLibrary,
   renameMediaFolder,
 } from "@/server/media/library";
-import { deleteMedia, MediaError, updateMediaMeta, uploadImage } from "@/server/media/service";
+import {
+  cropExistingMediaToFeatured,
+  deleteMedia,
+  MediaError,
+  recentMedia,
+  updateMediaMeta,
+  uploadImage,
+} from "@/server/media/service";
+import { getMediaStorage } from "@/server/media/storage";
 
 import { connect, resetData } from "../helpers/db";
 import { insertAdmin, makeAuthor } from "../helpers/fixtures";
@@ -149,5 +158,153 @@ describe("media folders & library queries (Fase 5 DB)", () => {
     assert.equal(await owner.activityLog.count({ where: { action: "media.folder_create" } }), 2);
     assert.equal(await owner.activityLog.count({ where: { action: "media.folder_rename" } }), 1);
     assert.equal(await owner.activityLog.count({ where: { action: "media.folder_delete" } }), 1);
+  });
+
+  test("8 scenarios: title metadata, duplicate upload, delete guard with article info, legacy edit without touching file, re-select, and featured article integration", async () => {
+    await resetData(owner);
+    await insertAdmin(owner);
+
+    const photoBytes = await sharp({
+      create: { width: 1600, height: 1000, channels: 3, background: { r: 44, g: 110, b: 140 } },
+    })
+      .jpeg({ quality: 90 })
+      .toBuffer();
+
+    // 1. Upload foto baru dengan judul, alt, caption, kredit
+    const up1 = await uploadImage(
+      app,
+      { name: "IMG_20261203_001.jpg", bytes: photoBytes },
+      {
+        title: "Rapat Paripurna DPRD Sumenep",
+        alt: "Suasana rapat paripurna DPRD Sumenep",
+        caption: "Rapat paripurna membahas APBD 2027",
+        credit: "Foto: Redaksi Mata Madura",
+      },
+      actor,
+    );
+    assert.equal(up1.duplicate, false);
+    assert.equal(up1.media.title, "Rapat Paripurna DPRD Sumenep");
+    assert.equal(up1.media.originalName, "IMG_20261203_001.jpg");
+    assert.equal(up1.media.alt, "Suasana rapat paripurna DPRD Sumenep");
+    assert.equal(up1.media.caption, "Rapat paripurna membahas APBD 2027");
+    assert.equal(up1.media.credit, "Foto: Redaksi Mata Madura");
+
+    // 2. Upload dua foto dengan file yang sama -> deduplikasi aman, tidak duplikasi baris/file, tidak merusak metadata lama
+    const upDup = await uploadImage(
+      app,
+      { name: "salinan-rapat.jpg", bytes: photoBytes },
+      { title: "Judul Berbeda", alt: "Alt berbeda" },
+      actor,
+    );
+    assert.equal(upDup.duplicate, true);
+    assert.equal(upDup.media.id, up1.media.id);
+    assert.equal(upDup.media.title, "Rapat Paripurna DPRD Sumenep");
+    assert.equal(await owner.media.count(), 1);
+
+    // Crop 1200x750 (16:10) dari foto asli mempertahankan seluruh metadata (judul, alt, caption, kredit)
+    const featured = await cropExistingMediaToFeatured(app, up1.media.id, { focalX: 50, focalY: 50 }, actor);
+    assert.equal(featured.duplicate, false);
+    assert.deepEqual([featured.media.width, featured.media.height], [1200, 750]);
+    assert.equal(featured.media.title, "Rapat Paripurna DPRD Sumenep");
+    assert.equal(featured.media.alt, "Suasana rapat paripurna DPRD Sumenep");
+    assert.equal(featured.media.caption, "Rapat paripurna membahas APBD 2027");
+    assert.equal(featured.media.credit, "Foto: Redaksi Mata Madura");
+
+    // 3. Menghapus foto yang tidak digunakan -> DB & file fisik terhapus
+    const unusedBytes = await makePng(12, 180, 90);
+    const unused = await uploadImage(
+      app,
+      { name: "foto-sementara.png", bytes: unusedBytes },
+      { title: "Foto Sementara" },
+      actor,
+    );
+    const unusedRow = await owner.media.findUniqueOrThrow({ where: { id: unused.media.id } });
+    assert.ok(await getMediaStorage().get(unusedRow.storageKey), "file fisik ada sebelum dihapus");
+    const delOk = await deleteMedia(app, unused.media.id, actor);
+    assert.equal(delOk.ok, true);
+    assert.equal(await owner.media.count({ where: { id: unused.media.id } }), 0);
+    assert.equal(await getMediaStorage().get(unusedRow.storageKey), null, "file fisik terhapus dari storage");
+
+    // 4. Mencoba menghapus foto yang masih digunakan artikel -> dicegah (409) & tampil info artikel pemakai
+    const author = await makeAuthor(owner, "redaksi-uji");
+    const kanal = await owner.section.create({ data: { kind: "KANAL", slug: "politik", name: "Politik" } });
+    await owner.article.create({
+      data: {
+        slug: "rapat-paripurna-apbd-sumenep",
+        title: "Rapat Paripurna Bahas APBD Sumenep",
+        standfirst: "Pembahasan anggaran daerah.",
+        status: "PUBLISHED",
+        publishedAt: new Date(Date.now() - 60_000),
+        kanalId: kanal.id,
+        authorId: author.id,
+        heroMediaId: featured.media.id,
+        body: { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Isi berita." }] }] },
+      },
+    });
+
+    const featuredRowBefore = await owner.media.findUniqueOrThrow({ where: { id: featured.media.id } });
+    const delBlocked = await deleteMedia(app, featured.media.id, actor);
+    assert.equal(delBlocked.ok, false);
+    if (delBlocked.ok) throw new Error("expected blocked delete");
+    assert.equal(delBlocked.status, 409);
+    assert.match(delBlocked.error, /Rapat Paripurna Bahas APBD Sumenep/);
+    assert.ok(delBlocked.usages?.some((u) => u.label === "Rapat Paripurna Bahas APBD Sumenep"));
+    assert.ok(await getMediaStorage().get(featuredRowBefore.storageKey), "file fisik tetap utuh");
+
+    // 5. Mengedit judul dan alt foto lama (yang awalnya belum punya judul) tanpa mengubah/merusak file asli
+    const legacyBytes = await makePng(200, 140, 60);
+    const legacy = await uploadImage(app, { name: "arsip-lama-2024.png", bytes: legacyBytes }, { alt: "" }, actor);
+    assert.equal(legacy.media.title, "");
+    const legacyRowBefore = await owner.media.findUniqueOrThrow({ where: { id: legacy.media.id } });
+    const legacyFileBefore = await getMediaStorage().get(legacyRowBefore.storageKey);
+    assert.ok(legacyFileBefore);
+
+    const editedLegacy = await updateMediaMeta(
+      app,
+      legacy.media.id,
+      {
+        title: "Pelabuhan Kalianget 2024",
+        alt: "Kapal penumpang di Pelabuhan Kalianget",
+        caption: "Arsip dermaga Kalianget",
+        credit: "Foto: Arsip Redaksi",
+      },
+      actor,
+    );
+    assert.equal(editedLegacy.title, "Pelabuhan Kalianget 2024");
+    assert.equal(editedLegacy.originalName, "arsip-lama-2024.png");
+    assert.equal(editedLegacy.alt, "Kapal penumpang di Pelabuhan Kalianget");
+    assert.equal(editedLegacy.caption, "Arsip dermaga Kalianget");
+    assert.equal(editedLegacy.credit, "Foto: Arsip Redaksi");
+    const legacyRowAfter = await owner.media.findUniqueOrThrow({ where: { id: legacy.media.id } });
+    assert.equal(legacyRowAfter.storageKey, legacyRowBefore.storageKey);
+    assert.equal(legacyRowAfter.sha256, legacyRowBefore.sha256);
+    const legacyFileAfter = await getMediaStorage().get(legacyRowAfter.storageKey);
+    assert.ok(legacyFileAfter && Buffer.compare(legacyFileBefore, legacyFileAfter) === 0, "file gambar asli tidak berubah");
+
+    // 6 & 7. Memilih kembali foto dari Media Library (picker & library search by title) -> semua metadata tersedia
+    const pickerSearch = await recentMedia(app, "Kalianget", 30);
+    assert.equal(pickerSearch.length, 1);
+    assert.equal(pickerSearch[0].id, legacy.media.id);
+    assert.equal(pickerSearch[0].title, "Pelabuhan Kalianget 2024");
+    assert.equal(pickerSearch[0].originalName, "arsip-lama-2024.png");
+    assert.equal(pickerSearch[0].alt, "Kapal penumpang di Pelabuhan Kalianget");
+    assert.equal(pickerSearch[0].caption, "Arsip dermaga Kalianget");
+    assert.equal(pickerSearch[0].credit, "Foto: Arsip Redaksi");
+
+    const libSearch = await listMediaLibrary(app, { q: "Paripurna", folder: "semua", usage: "dipakai", page: 1 });
+    assert.equal(libSearch.items.length, 1);
+    assert.equal(libSearch.items[0].id, featured.media.id);
+    assert.equal(libSearch.items[0].title, "Rapat Paripurna DPRD Sumenep");
+    assert.equal(libSearch.items[0].usages[0]?.label, "Rapat Paripurna Bahas APBD Sumenep");
+
+    // 8. Gambar utama artikel tetap berfungsi dengan metadata lengkap setelah diterapkan
+    const articleView = await publicArticleView(app, "rapat-paripurna-apbd-sumenep");
+    assert.ok(articleView);
+    assert.equal(articleView.hero.width, 1200);
+    assert.equal(articleView.hero.height, 750);
+    assert.equal(articleView.hero.alt, "Suasana rapat paripurna DPRD Sumenep");
+    assert.equal(articleView.hero.caption, "Rapat paripurna membahas APBD 2027");
+    assert.equal(articleView.hero.credit, "Foto: Redaksi Mata Madura");
+    assert.ok(articleView.hero.src.endsWith(".webp"));
   });
 });

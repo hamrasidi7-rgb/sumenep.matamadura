@@ -1,6 +1,6 @@
 "use client";
 
-import { ImagePlus, Loader2, RefreshCw, Search, X } from "lucide-react";
+import { AlertTriangle, ImagePlus, Loader2, RefreshCw, Search, Trash2, X } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 
 import { FocalPointPicker } from "@/components/admin/media/FocalPointPicker";
@@ -8,21 +8,31 @@ import { MediaDropzone } from "@/components/admin/media/MediaDropzone";
 import { MediaMetaDisclosure, type MediaMetaValue } from "@/components/admin/media/MediaMetaDisclosure";
 import { MediaThumbGrid } from "@/components/admin/media/MediaThumbGrid";
 import { UploadQueueList, useUploadQueue } from "@/components/admin/media/UploadQueue";
-import { checkImageFile, cropMediaToFeatured, uploadMediaFile } from "@/components/admin/media/upload-client";
+import {
+  checkImageFile,
+  cropMediaToFeatured,
+  deleteMediaFile,
+  updateMediaMetadata,
+  uploadMediaFile,
+} from "@/components/admin/media/upload-client";
 import { withBasePath } from "@/lib/base-path";
 import { assessFeaturedImage, FEATURED_IMAGE_LABEL, type MediaUploadPreset } from "@/lib/media-crop";
-import type { MediaDto } from "@/server/media/service";
+import type { MediaDto, MediaUsageRef } from "@/server/media/service";
 
 // Shared photo picker (featured image, body images, gallery, OG image, author
 // photo, site settings). Two tabs:
-//   - "Media Library": thumbnails straight away, click to preview, then
-//     "Gunakan Gambar" (double-click = use immediately).
-//   - "Unggah Foto": drag-and-drop or file button → preview → "Gunakan Gambar".
-// Metadata is optional and collapsed. With the 1200 × 750 crop, the original
-// is uploaded first (kept in the library) and a cropped copy is created from it.
+//   - "Media Library": thumbnails with photo title as primary identity, delete
+//     icon + confirmation/usage guard on every thumbnail, preview + inline
+//     metadata editing, then "Gunakan Gambar".
+//   - "Unggah Foto": drag-and-drop or file button → required Judul Foto +
+//     optional Alt/Caption/Kredit + 1200×750 crop/focal point → "Gunakan Gambar".
 
 type Tab = "library" | "upload";
-const EMPTY_META: MediaMetaValue = { alt: "", caption: "", credit: "" };
+const EMPTY_META: MediaMetaValue = { title: "", alt: "", caption: "", credit: "" };
+
+function displayTitleOf(m: Pick<MediaDto, "title" | "originalName" | "alt" | "width" | "height">): string {
+  return m.title?.trim() || m.originalName?.trim() || m.alt?.trim() || `Foto ${m.width}×${m.height}`;
+}
 
 export function MediaPicker({
   title = "Pilih gambar",
@@ -44,6 +54,7 @@ export function MediaPicker({
   const [selected, setSelected] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<{ tone: "success" | "error"; text: string } | null>(null);
 
   // Single-photo upload
   const [file, setFile] = useState<File | null>(null);
@@ -52,8 +63,18 @@ export function MediaPicker({
   const [crop, setCrop] = useState(isFeatured);
   const [focal, setFocal] = useState({ focalX: 50, focalY: 50 });
   const [meta, setMeta] = useState<MediaMetaValue>(EMPTY_META);
+  const [titleError, setTitleError] = useState<string | null>(null);
   const [folderId, setFolderId] = useState("");
   const [uploading, setUploading] = useState(false);
+
+  // Inline metadata edit for selected library item
+  const [editMeta, setEditMeta] = useState<MediaMetaValue>(EMPTY_META);
+  const [savingMeta, setSavingMeta] = useState(false);
+
+  // Delete confirmation / usage-guard dialog
+  const [deleteTarget, setDeleteTarget] = useState<MediaDto | null>(null);
+  const [deleteBlockedUsages, setDeleteBlockedUsages] = useState<MediaUsageRef[]>([]);
+  const [deleting, setDeleting] = useState(false);
 
   // Multi-photo upload (gallery): straight to the library, then selected.
   const queue = useUploadQueue({
@@ -100,19 +121,28 @@ export function MediaPicker({
   }, [query, folderFilter]);
 
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onDone(null);
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      if (deleteTarget && !deleting) {
+        setDeleteTarget(null);
+        return;
+      }
+      if (!uploading && !deleting) onDone(null);
+    };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [onDone]);
+  }, [onDone, deleteTarget, deleting, uploading]);
 
   const chooseFile = useCallback(
     (next: File | null) => {
       setError(null);
+      setTitleError(null);
       if (previewUrl) URL.revokeObjectURL(previewUrl);
       if (!next) {
         setFile(null);
         setPreviewUrl(null);
         setNaturalSize(null);
+        setMeta(EMPTY_META);
         return;
       }
       const problem = checkImageFile(next);
@@ -144,15 +174,38 @@ export function MediaPicker({
     );
   }
 
+  const chosen = selected.map((id) => items.find((m) => m.id === id)).filter((m): m is MediaDto => Boolean(m));
+  const focus = chosen[chosen.length - 1] ?? null;
+  const focusAssessment = focus && isFeatured ? assessFeaturedImage(focus.width, focus.height) : null;
+
+  useEffect(() => {
+    setEditMeta({
+      title: focus?.title ?? "",
+      alt: focus?.alt ?? "",
+      caption: focus?.caption ?? "",
+      credit: focus?.credit ?? "",
+    });
+  }, [focus?.id, focus?.title, focus?.alt, focus?.caption, focus?.credit]);
+
   async function submitUpload() {
     if (!file) {
       setError("Pilih foto terlebih dahulu.");
       return;
     }
+    if (!meta.title.trim()) {
+      setTitleError("Nama/Judul Foto wajib diisi sebelum menggunakan gambar.");
+      setError("Nama/Judul Foto wajib diisi.");
+      return;
+    }
     setError(null);
+    setTitleError(null);
     setUploading(true);
     try {
-      const original = await uploadMediaFile(file, { ...meta, folderId: folderId || null });
+      const original = await uploadMediaFile(file, {
+        ...meta,
+        requireTitle: true,
+        folderId: folderId || null,
+      });
       if (!crop) {
         onDone([original.media]);
         return;
@@ -166,9 +219,61 @@ export function MediaPicker({
     }
   }
 
-  const chosen = selected.map((id) => items.find((m) => m.id === id)).filter((m): m is MediaDto => Boolean(m));
-  const focus = chosen[chosen.length - 1] ?? null;
-  const focusAssessment = focus && isFeatured ? assessFeaturedImage(focus.width, focus.height) : null;
+  async function handleSaveLibraryMeta() {
+    if (!focus || savingMeta) return;
+    setNotice(null);
+    setSavingMeta(true);
+    try {
+      const updated = await updateMediaMetadata(focus.id, {
+        title: editMeta.title,
+        alt: editMeta.alt,
+        caption: editMeta.caption,
+        credit: editMeta.credit,
+      });
+      setItems((prev) => prev.map((m) => (m.id === updated.id ? { ...m, ...updated } : m)));
+      setNotice({ tone: "success", text: `Metadata foto "${displayTitleOf(updated)}" tersimpan.` });
+    } catch (e) {
+      setNotice({ tone: "error", text: e instanceof Error ? e.message : "Gagal menyimpan metadata." });
+    } finally {
+      setSavingMeta(false);
+    }
+  }
+
+  function openDeleteDialog(id: string) {
+    const target = items.find((m) => m.id === id);
+    if (!target) return;
+    setNotice(null);
+    setDeleteBlockedUsages(target.usages ?? []);
+    setDeleteTarget(target);
+  }
+
+  async function confirmDelete() {
+    if (!deleteTarget || deleting) return;
+    const target = deleteTarget;
+    setDeleting(true);
+    const res = await deleteMediaFile(target.id);
+    setDeleting(false);
+    if (!res.ok) {
+      if (res.usages.length > 0) {
+        setDeleteBlockedUsages(res.usages);
+        setItems((prev) =>
+          prev.map((m) => (m.id === target.id ? { ...m, usages: res.usages, totalUsages: res.usages.length } : m)),
+        );
+      } else {
+        setDeleteTarget(null);
+      }
+      setNotice({ tone: "error", text: res.error });
+      return;
+    }
+    setDeleteTarget(null);
+    setDeleteBlockedUsages([]);
+    setItems((prev) => prev.filter((m) => m.id !== target.id));
+    setSelected((prev) => prev.filter((id) => id !== target.id));
+    setNotice({ tone: "success", text: `Foto "${displayTitleOf(target)}" berhasil dihapus permanen.` });
+  }
+
+  const deleteInUse = deleteTarget ? (deleteTarget.totalUsages ?? 0) > 0 || deleteBlockedUsages.length > 0 : false;
+  const activeDeleteUsages = deleteBlockedUsages.length > 0 ? deleteBlockedUsages : (deleteTarget?.usages ?? []);
 
   return (
     <div
@@ -177,10 +282,10 @@ export function MediaPicker({
       aria-modal="true"
       aria-label={title}
       onMouseDown={(e) => {
-        if (e.target === e.currentTarget && !uploading) onDone(null);
+        if (e.target === e.currentTarget && !uploading && !deleting && !deleteTarget) onDone(null);
       }}
     >
-      <div className="flex h-[92dvh] w-full max-w-5xl flex-col overflow-hidden rounded-t-2xl bg-paper shadow-2xl sm:h-[86dvh] sm:rounded-2xl">
+      <div className="relative flex h-[92dvh] w-full max-w-5xl flex-col overflow-hidden rounded-t-2xl bg-paper shadow-2xl sm:h-[86dvh] sm:rounded-2xl">
         {/* Header + tabs */}
         <div className="border-b border-line px-4 pt-3 sm:px-5">
           <div className="flex items-center justify-between gap-3">
@@ -202,7 +307,10 @@ export function MediaPicker({
                   type="button"
                   role="tab"
                   aria-selected={tab === value}
-                  onClick={() => setTab(value)}
+                  onClick={() => {
+                    setError(null);
+                    setTab(value);
+                  }}
                   className={`admin-tab ${tab === value ? "admin-tab-active" : ""}`}
                 >
                   {label}
@@ -229,6 +337,19 @@ export function MediaPicker({
           </p>
         )}
 
+        {notice && (
+          <p
+            role={notice.tone === "error" ? "alert" : "status"}
+            className={`mx-4 mt-3 rounded-md px-3 py-2 text-sm sm:mx-5 ${
+              notice.tone === "error"
+                ? "border border-brand/30 bg-blush text-brand-deep"
+                : "border border-emerald-200 bg-emerald-50 text-emerald-900"
+            }`}
+          >
+            {notice.text}
+          </p>
+        )}
+
         {tab === "library" ? (
           <div className="flex min-h-0 flex-1">
             <div
@@ -250,7 +371,7 @@ export function MediaPicker({
                     type="search"
                     value={query}
                     onChange={(e) => setQuery(e.target.value)}
-                    placeholder="Cari nama file atau keterangan…"
+                    placeholder="Cari judul foto, nama file, atau keterangan…"
                     className="admin-input min-h-10 w-full pl-9 text-sm"
                   />
                 </label>
@@ -288,13 +409,28 @@ export function MediaPicker({
                   </div>
                 ) : (
                   <MediaThumbGrid
-                    items={items.map((m) => ({ ...m, label: m.alt ? undefined : `${m.width} × ${m.height}` }))}
+                    items={items.map((m) => ({
+                      ...m,
+                      title: m.title || m.originalName || m.alt || `${m.width} × ${m.height}`,
+                      subtitle: m.title && m.originalName ? m.originalName : undefined,
+                      badge:
+                        (m.totalUsages ?? 0) > 0 ? (
+                          <span className="rounded bg-ink/70 px-1.5 py-0.5 text-[10px] font-semibold text-white backdrop-blur-sm">
+                            Dipakai
+                          </span>
+                        ) : undefined,
+                    }))}
                     selectedIds={selected}
                     onSelect={toggle}
-                    onActivate={multiple ? undefined : (id) => {
-                      const m = items.find((x) => x.id === id);
-                      if (m) onDone([m]);
-                    }}
+                    onActivate={
+                      multiple
+                        ? undefined
+                        : (id) => {
+                            const m = items.find((x) => x.id === id);
+                            if (m) onDone([m]);
+                          }
+                    }
+                    onDelete={openDeleteDialog}
                     aspect={isFeatured ? "featured" : "square"}
                     dense
                   />
@@ -302,18 +438,26 @@ export function MediaPicker({
               </div>
             </div>
 
-            {/* Preview of the selected photo (desktop) */}
-            <aside className="hidden w-72 shrink-0 overflow-y-auto border-l border-line bg-warm/40 p-4 md:block" aria-label="Pratinjau foto">
+            {/* Preview & metadata inspector of the selected photo (desktop) */}
+            <aside className="hidden w-80 shrink-0 overflow-y-auto border-l border-line bg-warm/40 p-4 md:block" aria-label="Pratinjau foto">
               {focus ? (
                 <div className="space-y-3">
                   <div className={`overflow-hidden rounded-lg bg-paper ring-1 ring-line ${isFeatured ? "aspect-[16/10]" : "aspect-[4/3]"}`}>
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={focus.src} alt={focus.alt} className={`h-full w-full ${isFeatured ? "object-cover" : "object-contain"}`} />
+                    <img src={focus.src} alt={focus.alt || focus.title} className={`h-full w-full ${isFeatured ? "object-cover" : "object-contain"}`} />
                   </div>
                   <div className="space-y-1 text-xs">
-                    <p className="font-semibold text-ink">{focus.alt || <span className="text-amber-700">Alt belum diisi</span>}</p>
-                    {focus.caption && <p className="text-muted">{focus.caption}</p>}
-                    {focus.credit && <p className="text-muted">{focus.credit}</p>}
+                    <p className="font-semibold text-ink">
+                      {focus.title || <span className="text-amber-700">Judul foto belum diisi</span>}
+                    </p>
+                    {focus.originalName && (
+                      <p className="truncate text-muted" title={focus.originalName}>
+                        File: {focus.originalName}
+                      </p>
+                    )}
+                    {focus.alt && <p className="text-muted">Alt: {focus.alt}</p>}
+                    {focus.caption && <p className="text-muted">Caption: {focus.caption}</p>}
+                    {focus.credit && <p className="text-muted">Kredit: {focus.credit}</p>}
                     <p className="text-muted tabular-nums">
                       {focus.width} × {focus.height} px
                     </p>
@@ -323,10 +467,34 @@ export function MediaPicker({
                       {focusAssessment.summary} Crop 16:10 bisa dilakukan setelah gambar dipakai.
                     </p>
                   )}
+                  <MediaMetaDisclosure
+                    title="Edit metadata foto"
+                    value={editMeta}
+                    onChange={setEditMeta}
+                    disabled={savingMeta}
+                    footer={
+                      <button
+                        type="button"
+                        onClick={() => void handleSaveLibraryMeta()}
+                        disabled={savingMeta}
+                        className="admin-button min-h-9 w-full text-xs"
+                      >
+                        {savingMeta ? "Menyimpan…" : "Simpan metadata"}
+                      </button>
+                    }
+                  />
+                  <button
+                    type="button"
+                    onClick={() => openDeleteDialog(focus.id)}
+                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-brand-deep hover:underline"
+                  >
+                    <Trash2 className="size-3.5" aria-hidden />
+                    Hapus foto
+                  </button>
                   {multiple && chosen.length > 1 && <p className="text-xs text-muted">{chosen.length} foto dipilih.</p>}
                 </div>
               ) : (
-                <p className="text-sm text-muted">Klik foto untuk melihat pratinjau. Klik dua kali untuk langsung memakainya.</p>
+                <p className="text-sm text-muted">Klik foto untuk melihat pratinjau dan metadata. Klik dua kali untuk langsung memakainya.</p>
               )}
             </aside>
           </div>
@@ -348,13 +516,13 @@ export function MediaPicker({
                 }
               />
             ) : (
-              <div className="grid gap-5 md:grid-cols-[minmax(0,1fr)_18rem]">
+              <div className="grid gap-5 md:grid-cols-[minmax(0,1fr)_20rem]">
                 <div className="min-w-0 space-y-2">
                   {crop ? (
                     <>
                       <FocalPointPicker
                         src={previewUrl}
-                        alt={meta.alt || "Pratinjau crop 16:10"}
+                        alt={meta.alt || meta.title || "Pratinjau crop 16:10"}
                         focalX={focal.focalX}
                         focalY={focal.focalY}
                         onChange={setFocal}
@@ -366,7 +534,7 @@ export function MediaPicker({
                   ) : (
                     <div className="overflow-hidden rounded-lg bg-warm ring-1 ring-line">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={previewUrl} alt={meta.alt || "Pratinjau unggahan"} className="max-h-[50dvh] w-full object-contain" />
+                      <img src={previewUrl} alt={meta.alt || meta.title || "Pratinjau unggahan"} className="max-h-[50dvh] w-full object-contain" />
                     </div>
                   )}
                 </div>
@@ -374,7 +542,7 @@ export function MediaPicker({
                 <div className="min-w-0 space-y-3">
                   <div className="space-y-0.5 text-xs">
                     <p className="truncate font-semibold text-ink" title={file.name}>
-                      {file.name}
+                      File: {file.name}
                     </p>
                     <p className="text-muted tabular-nums">
                       {naturalSize ? `${naturalSize.width} × ${naturalSize.height} px · ` : ""}
@@ -406,11 +574,17 @@ export function MediaPicker({
 
                   <MediaMetaDisclosure
                     value={meta}
-                    onChange={setMeta}
+                    onChange={(next) => {
+                      setMeta(next);
+                      if (next.title.trim()) setTitleError(null);
+                    }}
                     folders={folders}
                     folderId={folderId}
                     onFolderChange={setFolderId}
                     disabled={uploading}
+                    alwaysOpen
+                    titleRequired
+                    titleError={titleError}
                   />
                 </div>
               </div>
@@ -424,13 +598,16 @@ export function MediaPicker({
             <div className="flex min-w-0 items-center gap-2 md:hidden">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={focus.src} alt="" className="size-10 shrink-0 rounded bg-warm object-cover" />
-              <span className="truncate text-xs text-muted tabular-nums">
-                {focus.width} × {focus.height} px
-              </span>
+              <div className="min-w-0">
+                <p className="truncate text-xs font-medium text-ink">{displayTitleOf(focus)}</p>
+                <span className="block truncate text-[11px] text-muted tabular-nums">
+                  {focus.width} × {focus.height} px
+                </span>
+              </div>
             </div>
           )}
           <div className="ml-auto flex items-center gap-2">
-            <button type="button" onClick={() => onDone(null)} className="admin-button-quiet" disabled={uploading}>
+            <button type="button" onClick={() => onDone(null)} className="admin-button-quiet" disabled={uploading || deleting}>
               Batal
             </button>
             {tab === "upload" && !multiple ? (
@@ -450,6 +627,75 @@ export function MediaPicker({
             )}
           </div>
         </div>
+
+        {/* Delete confirmation / usage-guard dialog inside MediaPicker */}
+        {deleteTarget && (
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="picker-delete-media-title"
+            className="fixed inset-0 z-[60] flex items-center justify-center bg-ink/55 p-4"
+            onMouseDown={(e) => {
+              if (e.target === e.currentTarget && !deleting) setDeleteTarget(null);
+            }}
+          >
+            <div className="w-full max-w-md space-y-4 rounded-xl border border-line bg-paper p-5 shadow-xl">
+              {deleteInUse ? (
+                <>
+                  <div className="flex items-start gap-2.5">
+                    <AlertTriangle className="mt-0.5 size-5 shrink-0 text-amber-600" aria-hidden />
+                    <div>
+                      <h3 id="picker-delete-media-title" className="font-display text-lg font-semibold text-ink">
+                        Foto tidak dapat dihapus
+                      </h3>
+                      <p className="mt-1 text-sm text-muted">
+                        Foto <span className="font-semibold text-ink">{displayTitleOf(deleteTarget)}</span> masih digunakan oleh konten berikut:
+                      </p>
+                    </div>
+                  </div>
+                  <ul className="max-h-48 space-y-1.5 overflow-y-auto text-xs">
+                    {activeDeleteUsages.map((u, idx) => (
+                      <li key={`${u.kind}-${idx}`} className="rounded bg-warm px-2.5 py-2">
+                        <span className="font-semibold text-ink">{u.kind}:</span> {u.label}
+                      </li>
+                    ))}
+                  </ul>
+                  <p className="text-xs text-muted">
+                    Lepaskan foto ini dari artikel atau konten tersebut terlebih dahulu sebelum menghapus secara permanen.
+                  </p>
+                  <div className="flex justify-end">
+                    <button type="button" onClick={() => setDeleteTarget(null)} className="admin-button-quiet">
+                      Mengerti
+                    </button>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <h3 id="picker-delete-media-title" className="font-display text-lg font-semibold text-ink">
+                    Hapus foto secara permanen?
+                  </h3>
+                  <p className="text-sm text-muted">
+                    Foto <span className="font-semibold text-ink">{displayTitleOf(deleteTarget)}</span>
+                    {deleteTarget.originalName && deleteTarget.title ? ` (${deleteTarget.originalName})` : ""} akan dihapus permanen dari database dan disk penyimpanan. Tindakan ini tidak dapat dibatalkan.
+                  </p>
+                  <div className="flex flex-wrap justify-end gap-2">
+                    <button type="button" disabled={deleting} onClick={() => setDeleteTarget(null)} className="admin-button-quiet">
+                      Batal
+                    </button>
+                    <button
+                      type="button"
+                      disabled={deleting}
+                      onClick={() => void confirmDelete()}
+                      className="admin-button bg-brand-deep hover:bg-brand"
+                    >
+                      {deleting ? "Menghapus…" : "Ya, hapus permanen"}
+                    </button>
+                  </div>
+                </>
+              )}
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );

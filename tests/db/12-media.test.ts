@@ -37,16 +37,18 @@ const jpegWithExif = () =>
     .withMetadata({ orientation: 6, exif: { IFD0: { Copyright: "Uji", Artist: "Kamera uji" } } })
     .toBuffer();
 
+const keyOf = (src: string) => src.replace(/^\/sumenep\/media\/|^\/media\//, "");
+
 describe("image upload", () => {
   test("stored as WebP, at most 2400 px, rotated by EXIF, metadata removed, deduplicated", async () => {
     const bytes = await jpegWithExif();
     const first = await service.uploadImage(app, { name: "laut.jpg", bytes }, { alt: "Laut merah", caption: "Uji", credit: "Foto: Redaksi" }, actor);
     assert.equal(first.duplicate, false);
-    assert.match(first.media.src, /^\/media\/\d{4}\/\d{2}\/[0-9a-f]{16}\.webp$/);
+    assert.match(first.media.src, /^(\/sumenep)?\/media\/\d{4}\/\d{2}\/[0-9a-f]{16}\.webp$/);
     // EXIF orientation 6 = rotate 90°: 3000×2000 becomes portrait, then fits in 2400 px
     assert.deepEqual([first.media.width, first.media.height], [1600, 2400]);
 
-    const key = first.media.src.replace(/^\/media\//, "");
+    const key = keyOf(first.media.src);
     const stored = await storage.getMediaStorage().get(key);
     assert.ok(stored);
     const meta = await sharp(stored).metadata();
@@ -132,8 +134,8 @@ describe("image upload", () => {
     assert.equal(repeatTop.media.id, topCrop.media.id);
 
     // Verify top crop center pixel is red-dominant and bottom crop center pixel is blue-dominant.
-    const topKey = topCrop.media.src.replace(/^\/media\//, "");
-    const bottomKey = bottomCrop.media.src.replace(/^\/media\//, "");
+    const topKey = keyOf(topCrop.media.src);
+    const bottomKey = keyOf(bottomCrop.media.src);
     const topCenter = await sharp((await storage.getMediaStorage().get(topKey))!)
       .extract({ left: 600, top: 375, width: 1, height: 1 })
       .raw()
@@ -167,7 +169,7 @@ describe("deleting media", () => {
   test("an unused image: row and file are removed, the deletion is logged", async () => {
     const png = await sharp({ create: { width: 120, height: 80, channels: 3, background: "#00ff00" } }).png().toBuffer();
     const { media } = await service.uploadImage(app, { name: "hapus.png", bytes: png }, { alt: "x" }, actor);
-    const key = media.src.replace(/^\/media\//, "");
+    const key = keyOf(media.src);
     assert.ok(fs.existsSync(path.join(root, ...key.split("/"))), "file on disk");
     const result = await service.deleteMedia(app, media.id, actor);
     assert.deepEqual(result, { ok: true, storageKey: key });
@@ -185,7 +187,7 @@ describe("deleting media", () => {
     const result = await service.deleteMedia(app, media.id, actor);
     assert.equal(result.ok, false);
     assert.equal(!result.ok && result.status, 409);
-    const key = media.src.replace(/^\/media\//, "");
+    const key = keyOf(media.src);
     assert.ok(await storage.getMediaStorage().get(key), "file kept");
     assert.equal(await owner.media.count({ where: { id: media.id } }), 1);
     await app.author.delete({ where: { id: author.id } });

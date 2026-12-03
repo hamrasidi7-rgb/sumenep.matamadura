@@ -29,7 +29,7 @@ function revalidateMediaConsumers() {
 
 export async function updateMediaMetaAction(
   mediaId: string,
-  input: { alt: string; caption: string; credit: string; folderId: string | null },
+  input: { title?: string; alt: string; caption: string; credit: string; folderId: string | null },
 ) {
   const who = await actor();
   if (!idSchema.safeParse(mediaId).success) {
@@ -63,7 +63,7 @@ export async function deleteMediaAction(mediaId: string) {
     revalidateMediaConsumers();
     return { ok: true as const };
   }
-  return { ok: false as const, error: result.error };
+  return { ok: false as const, error: result.error, usages: result.usages ?? [] };
 }
 
 export async function createMediaFolderAction(name: string) {

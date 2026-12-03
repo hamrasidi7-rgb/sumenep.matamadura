@@ -10,7 +10,11 @@ describe("db:verify — objek yang diharapkan dari SQL migrasi", () => {
   const expected = readExpectedObjects();
 
   test("membaca semua migrasi MariaDB, 17 tabel, 42 CHECK (sama dengan versi PostgreSQL)", () => {
-    assert.deepEqual(expected.migrations, ["20261124020000_init", "20261124020100_integrity_rules"]);
+    assert.deepEqual(expected.migrations, [
+      "20261124020000_init",
+      "20261124020100_integrity_rules",
+      "20261203103000_media_title",
+    ]);
     assert.equal(expected.tables.length, 17);
     assert.equal(expected.checks.length, 42);
   });

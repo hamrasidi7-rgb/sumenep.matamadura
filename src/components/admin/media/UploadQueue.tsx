@@ -29,11 +29,12 @@ export interface UploadBatchSummary {
 
 export function useUploadQueue(options: {
   folderId?: string | null;
+  title?: string;
   onUploaded?: (media: MediaDto, duplicate: boolean) => void;
   onBatchDone?: (summary: UploadBatchSummary) => void;
 }) {
   const [items, setItems] = useState<UploadQueueItem[]>([]);
-  const pending = useRef<{ key: string; file: File }[]>([]);
+  const pending = useRef<{ key: string; file: File; title?: string }[]>([]);
   const running = useRef(false);
   const urls = useRef<string[]>([]);
   const batch = useRef<UploadBatchSummary>({ uploaded: [], duplicates: 0, failed: 0 });
@@ -56,7 +57,10 @@ export function useUploadQueue(options: {
       const job = pending.current.shift()!;
       patch(job.key, { status: "uploading" });
       try {
-        const result = await uploadMediaFile(job.file, { folderId: opts.current.folderId ?? null });
+        const result = await uploadMediaFile(job.file, {
+          ...(job.title ? { title: job.title } : {}),
+          folderId: opts.current.folderId ?? null,
+        });
         patch(job.key, { status: "done", media: result.media, duplicate: result.duplicate });
         batch.current.uploaded.push(result.media);
         if (result.duplicate) batch.current.duplicates += 1;
@@ -74,14 +78,15 @@ export function useUploadQueue(options: {
 
   const enqueue = useCallback(
     (files: File[]) => {
+      const explicitTitle = files.length === 1 ? opts.current.title?.trim() || undefined : undefined;
       const next: UploadQueueItem[] = files.map((file, index) => {
         const key = `${Date.now()}-${index}-${Math.random().toString(36).slice(2, 8)}`;
         const problem = checkImageFile(file);
         const previewUrl = URL.createObjectURL(file);
         urls.current.push(previewUrl);
         if (problem) batch.current.failed += 1;
-        else pending.current.push({ key, file });
-        return { key, name: file.name, previewUrl, status: problem ? "error" : "waiting", error: problem ?? undefined };
+        else pending.current.push({ key, file, title: explicitTitle });
+        return { key, name: explicitTitle || file.name, previewUrl, status: problem ? "error" : "waiting", error: problem ?? undefined };
       });
       setItems((current) => [...next, ...current]);
       void pump();
